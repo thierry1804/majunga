@@ -5,7 +5,6 @@ import ConfirmDelete from './ui/ConfirmDelete';
 import { PageHeader } from './ui/Page';
 import Button from '../ui/Button';
 import { ApiSiteSetting } from '../../api/madabookingApi';
-import SiteImagesPanel from './SiteImagesPanel';
 
 // Paramètres essentiels prédéfinis
 const ESSENTIAL_SETTINGS = [
@@ -318,11 +317,6 @@ export default function SettingsManagement() {
         }
       />
 
-      <SiteImagesPanel
-        getSetting={getSetting}
-        createSetting={createSetting}
-        updateSettingByKey={updateSettingByKey}
-      />
 
       {message && (
         <div

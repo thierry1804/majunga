@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getImageUrl, getPublicSiteSettings } from '../api/madabookingApi';
 import { SITE_IMAGE_SLOTS, type SiteImageKey } from '../lib/siteImages';
+import { FIELDS, pickPhoto } from '../content/content';
+import { useContentSettled, useSiteContent } from '../content/contentStore';
 
 export type SiteImages = Partial<Record<SiteImageKey, string>>;
 
@@ -15,7 +17,7 @@ function loadSiteImages(): Promise<SiteImages> {
         for (const slot of SITE_IMAGE_SLOTS) {
           const value = settings.find((s) => s.key === slot.key)?.value?.trim();
           if (value) {
-            images[slot.key] = /^https?:\/\//.test(value) ? value : getImageUrl(value);
+            images[slot.key] = value; // l'adresse est construite une seule fois, par pickPhoto
           }
         }
         return images;
@@ -29,17 +31,21 @@ function loadSiteImages(): Promise<SiteImages> {
   return cache;
 }
 
-/** URLs des photos gérées depuis le back-office. `loading` reste vrai tant que la réponse n'est pas arrivée. */
+const PHOTOS = Object.entries(FIELDS).filter(([, field]) => field.photo);
+
+/** Photos à afficher. `loading` reste vrai tant qu'on ne sait pas laquelle montrer. */
 export function useSiteImages(): { images: SiteImages; loading: boolean } {
-  const [images, setImages] = useState<SiteImages>({});
-  const [loading, setLoading] = useState(true);
+  const [former, setFormer] = useState<SiteImages>({});
+  const [formerLoading, setFormerLoading] = useState(true);
+  const content = useSiteContent();
+  const settled = useContentSettled();
 
   useEffect(() => {
     let active = true;
     loadSiteImages().then((result) => {
       if (active) {
-        setImages(result);
-        setLoading(false);
+        setFormer(result);
+        setFormerLoading(false);
       }
     });
     return () => {
@@ -47,5 +53,11 @@ export function useSiteImages(): { images: SiteImages; loading: boolean } {
     };
   }, []);
 
-  return { images, loading };
+  const images: SiteImages = {};
+  for (const [key, field] of PHOTOS) {
+    const slot = field.photo!;
+    images[slot] = pickPhoto(content['*']?.[key], settled ? former[slot] : undefined, getImageUrl);
+  }
+
+  return { images, loading: formerLoading || !settled };
 }

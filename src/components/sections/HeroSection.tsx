@@ -5,7 +5,7 @@ import Button from '../ui/Button';
 import WeatherWidget from '../WeatherWidget';
 import HeroBackground from '../motion/HeroBackground';
 import HeroEntrance from '../motion/HeroEntrance';
-import Editable from '../../content/Editable';
+import Editable, { EditablePhoto } from '../../content/Editable';
 import NextDepartures from './NextDepartures';
 import { useHeroScrollFade } from '../../hooks/useHeroScrollFade';
 
@@ -32,6 +32,8 @@ export default function HeroSection() {
           }}
         />
       </div>
+
+      <EditablePhoto k="photo.hero" className="right-4 top-24" />
 
       <Container className="relative z-10 w-full pt-28 pb-16 md:pb-20 md:pt-32">
         <div style={contentFadeStyle} className="grid grid-cols-1 lg:grid-cols-12 items-end gap-10 lg:gap-8">

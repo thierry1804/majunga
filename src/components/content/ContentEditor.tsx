@@ -2,16 +2,17 @@ import { MouseEvent, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { EditContext } from '../../content/Editable'
-import { LOCALES } from '../../content/content'
 import { ToastProvider, useToast } from '../admin/ui/Toast'
 import { refreshSiteContent } from '../../content/contentStore'
 import Landing from '../Landing'
 import FieldSheet from './FieldSheet'
+import PhotoSheet from './PhotoSheet'
+import { FIELDS, LOCALES } from '../../content/content'
 
 /** Les liens et boutons du site n'agissent pas pendant qu'on le modifie. */
 function freeze(e: MouseEvent) {
   const target = e.target as HTMLElement
-  if (target.closest('.content-editable')) return
+  if (target.closest('.content-editable, [data-edit-ui]')) return
   if (target.closest('a, button, input, select, textarea, label, [role="button"]')) {
     e.preventDefault()
     e.stopPropagation()
@@ -75,7 +76,7 @@ function Editor() {
         <div className="fixed inset-x-0 bottom-0 z-[55] flex items-center gap-2 border-t border-sand-300 bg-white px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-elevated">
           <p className="min-w-0 flex-1 text-sm font-semibold leading-tight text-ink">
             Vous modifiez le site
-            <span className="block text-xs font-normal text-ink-muted">Touchez un texte entouré</span>
+            <span className="block text-xs font-normal text-ink-muted">Touchez un texte ou une photo</span>
           </p>
           <div className="flex" role="group" aria-label="Langue affichée">
             {LOCALES.map((locale) => (
@@ -96,7 +97,12 @@ function Editor() {
             Terminer
           </Link>
         </div>
-        {name && <FieldSheet key={name} name={name} onClose={() => setName(null)} />}
+        {name &&
+          (FIELDS[name].photo ? (
+            <PhotoSheet key={name} name={name} onClose={() => setName(null)} />
+          ) : (
+            <FieldSheet key={name} name={name} onClose={() => setName(null)} />
+          ))}
       </div>
     </>
   )
