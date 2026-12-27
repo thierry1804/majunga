@@ -409,7 +409,7 @@ export default function ShuttleManagement() {
                     value={formData.route}
                     onChange={(e) => setFormData({ ...formData, route: e.target.value })}
                     placeholder="ex: Majunga - Antananarivo"
-                    className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                    className="admin-field mt-1"
                   />
                 </div>
 
@@ -421,7 +421,7 @@ export default function ShuttleManagement() {
                       value={formData.from}
                       onChange={(e) => setFormData({ ...formData, from: e.target.value })}
                       placeholder="ex: Aéroport"
-                      className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                      className="admin-field mt-1"
                     />
                   </div>
                   <div>
@@ -431,7 +431,7 @@ export default function ShuttleManagement() {
                       value={formData.to}
                       onChange={(e) => setFormData({ ...formData, to: e.target.value })}
                       placeholder="ex: Majunga Centre"
-                      className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                      className="admin-field mt-1"
                     />
                   </div>
                 </div>
@@ -442,7 +442,7 @@ export default function ShuttleManagement() {
                     <select
                       value={formData.direction}
                       onChange={(e) => setFormData({ ...formData, direction: e.target.value as 'airport-to-city' | 'city-to-airport' })}
-                      className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                      className="admin-field mt-1"
                     >
                       <option value="airport-to-city">Aéroport → Ville</option>
                       <option value="city-to-airport">Ville → Aéroport</option>
@@ -455,7 +455,7 @@ export default function ShuttleManagement() {
                       min={0}
                       value={formData.available_seats}
                       onChange={(e) => setFormData({ ...formData, available_seats: e.target.value })}
-                      className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                      className="admin-field mt-1"
                     />
                   </div>
                 </div>
@@ -470,7 +470,7 @@ export default function ShuttleManagement() {
                       required
                       value={formData.departure_time}
                       onChange={(e) => setFormData({ ...formData, departure_time: e.target.value })}
-                      className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                      className="admin-field mt-1"
                     />
                   </div>
                   <div>
@@ -482,7 +482,7 @@ export default function ShuttleManagement() {
                       required
                       value={formData.arrival_time}
                       onChange={(e) => setFormData({ ...formData, arrival_time: e.target.value })}
-                      className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                      className="admin-field mt-1"
                     />
                   </div>
                 </div>
@@ -497,7 +497,7 @@ export default function ShuttleManagement() {
                     required
                     value={formData.price}
                     onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                    className="admin-field mt-1"
                   />
                 </div>
 
