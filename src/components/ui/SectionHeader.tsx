@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
+
 interface SectionHeaderProps {
   label?: string;
-  title: string;
-  description?: string;
+  title: ReactNode;
+  description?: ReactNode;
   align?: 'left' | 'center';
   className?: string;
 }

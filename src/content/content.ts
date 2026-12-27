@@ -1,0 +1,132 @@
+/** Contenu du site modifiable depuis l'admin : règles, sans React ni réseau. */
+
+export const LOCALES = ['fr', 'en', 'it'] as const
+export type Locale = (typeof LOCALES)[number]
+/** `*` : les valeurs sans langue (coordonnées, année). */
+export type SiteContent = Partial<Record<Locale | '*', Record<string, string>>>
+export type Values = Partial<Record<Locale | '*', string>>
+
+export interface Field {
+  label: string
+  /** Une seule valeur, sans langue. */
+  shared?: boolean
+  multiline?: boolean
+  input?: 'email' | 'tel'
+  help?: string
+}
+
+/** Miroir de `ContentKeys.php` côté serveur. */
+export const FIELDS: Record<string, Field> = {
+  'hero.title': { label: 'Titre principal' },
+  'hero.city': { label: 'Titre principal, seconde ligne' },
+  'hero.subtitle': { label: 'Texte sous le titre', multiline: true },
+  'hero.discoverTours': { label: 'Bouton des circuits' },
+  'hero.bookShuttle': { label: 'Bouton de la navette' },
+  'about.sectionTitle': { label: 'Titre « À propos »' },
+  'about.intro': { label: 'Introduction', multiline: true },
+  'about.distinction': { label: 'Citation', multiline: true },
+  'about.year': { label: 'Année de début', shared: true },
+  'about.since': { label: 'Légende de l’année' },
+  'about.mission.title': { label: 'Titre de la mission' },
+  'about.mission.description': { label: 'Mission', multiline: true },
+  'about.experience.title': { label: 'Titre de l’expérience' },
+  'about.experience.description': { label: 'Expérience', multiline: true },
+  'trust.since2015': { label: 'Argument 1' },
+  'trust.since2015Detail': { label: 'Argument 1, précision' },
+  'trust.localGuides': { label: 'Argument 2' },
+  'trust.localGuidesDetail': { label: 'Argument 2, précision' },
+  'trust.reliableShuttle': { label: 'Argument 3' },
+  'trust.reliableShuttleDetail': { label: 'Argument 3, précision' },
+  'trust.languages': { label: 'Argument 4' },
+  'trust.languagesDetail': { label: 'Argument 4, précision' },
+  'footer.tagline': { label: 'Présentation en pied de page', multiline: true },
+  'footer.ctaTitle': { label: 'Titre de l’invitation' },
+  'footer.ctaDescription': { label: 'Texte de l’invitation', multiline: true },
+  'footer.ctaButton': { label: 'Bouton de l’invitation' },
+  'contact.phone': { label: 'Téléphone', shared: true, input: 'tel' },
+  'contact.email': { label: 'E-mail', shared: true, input: 'email' },
+  'contact.whatsapp': { label: 'Numéro WhatsApp', shared: true, input: 'tel', help: 'Avec l’indicatif du pays, par exemple +261 32 00 000 00.' },
+  'contact.address': { label: 'Adresse', shared: true },
+}
+
+/** Valeurs d'origine de ce qui n'est pas dans les fichiers de traduction. */
+export const SHARED_DEFAULTS: Record<string, string> = {
+  'about.year': '2015',
+  'contact.phone': '+261 32 64 782 91',
+  'contact.email': 'info@madabooking.mg',
+  'contact.whatsapp': '+261 32 64 782 91',
+}
+
+type Tree = Record<string, unknown>
+
+export function lookup(tree: unknown, key: string): string | undefined {
+  const value = key.split('.').reduce<unknown>((node, part) => (node as Tree | undefined)?.[part], tree)
+  return typeof value === 'string' ? value : undefined
+}
+
+/** Copie des traductions d'origine avec les textes personnalisés par-dessus. */
+export function mergeBundle<T>(defaults: T, overrides: Record<string, string> = {}): T {
+  const copy = JSON.parse(JSON.stringify(defaults)) as Tree
+  for (const [key, value] of Object.entries(overrides)) {
+    if (lookup(defaults, key) === undefined) continue
+    const path = key.split('.')
+    const last = path.pop()!
+    const node = path.reduce((current, part) => current[part] as Tree, copy)
+    node[last] = value
+  }
+  return copy as T
+}
+
+/** Ce qu'il faut enregistrer : seulement les valeurs remplies et différentes de l'origine. */
+export function overridesFor(values: Values, origin: Values): Values {
+  return Object.fromEntries(
+    Object.entries(values)
+      .map(([locale, value]) => [locale, value.trim()])
+      .filter(([locale, value]) => value && value !== origin[locale as Locale]),
+  )
+}
+
+/** Ce que la personne a touché depuis l'ouverture ; `null` : revenir à l'origine. */
+export function changesFor(values: Values, before: Values, origin: Values): Partial<Record<Locale | '*', string | null>> {
+  return Object.fromEntries(
+    (Object.keys(origin) as (Locale | '*')[])
+      .filter((locale) => (values[locale] ?? '').trim() !== (before[locale] ?? ''))
+      .map((locale) => {
+        const value = (values[locale] ?? '').trim()
+        return [locale, value && value !== origin[locale] ? value : null]
+      }),
+  )
+}
+
+export function sameContent(a: SiteContent, b: SiteContent): boolean {
+  const flat = (c: SiteContent) =>
+    JSON.stringify(
+      Object.entries(c)
+        .flatMap(([locale, texts]) => Object.entries(texts ?? {}).map(([key, value]) => [locale, key, value]))
+        .sort(),
+    )
+  return flat(a) === flat(b)
+}
+
+/** Langues restées à l'origine alors que le français a changé. */
+export function staleLocales(values: Values, origin: Values): Locale[] {
+  if (!values.fr?.trim() || values.fr.trim() === origin.fr) return []
+  return (['en', 'it'] as const).filter((locale) => values[locale] === origin[locale])
+}
+
+export const telHref = (phone: string) => `tel:${phone.replace(/\(0\)|[^\d+]/g, '')}`
+export const whatsappHref = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`
+
+/** Une réponse inattendue du serveur ne doit jamais casser le site. */
+export function parseContent(data: unknown): SiteContent {
+  const isObject = (v: unknown): v is Tree => !!v && typeof v === 'object' && !Array.isArray(v)
+  if (!isObject(data)) return {}
+  return Object.fromEntries(
+    Object.entries(data)
+      .filter(([, texts]) => isObject(texts))
+      .map(([locale, texts]) => [
+        locale,
+        Object.fromEntries(Object.entries(texts as Tree).filter(([, v]) => typeof v === 'string')),
+      ]),
+  )
+}

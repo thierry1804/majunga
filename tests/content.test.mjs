@@ -1,0 +1,43 @@
+/** Contenu du site modifiable : `npm test`. */
+import { build } from 'esbuild'
+
+const out = await build({ entryPoints: ['src/content/content.ts'], bundle: true, format: 'esm', write: false, logLevel: 'warning' })
+const c = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`)
+let fail = 0
+const eq = (l, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); fail += ok ? 0 : 1; console.log(ok ? 'PASS' : 'FAIL', l, ok ? '' : JSON.stringify(a)) }
+
+const defaults = { hero: { title: 'Découvrez', city: 'Majunga' }, about: { mission: { title: 'Notre mission' } }, footer: { address: 'Boulevard Joffre' } }
+const merged = c.mergeBundle(defaults, { 'hero.title': 'Venez voir', 'about.mission.title': 'Ce que nous faisons', 'contact.phone': 'x' })
+eq('texte remplacé, voisins gardés', [merged.hero, merged.about.mission.title], [{ title: 'Venez voir', city: 'Majunga' }, 'Ce que nous faisons'])
+eq('les fichiers d\'origine ne sont pas modifiés', [defaults.hero.title, defaults.about.mission.title], ['Découvrez', 'Notre mission'])
+eq('texte d\'origine par clé', c.lookup(defaults, 'about.mission.title'), 'Notre mission')
+
+const origin = { fr: 'Découvrez', en: 'Discover', it: 'Scopri' }
+eq('seules les langues différentes sont envoyées', c.overridesFor({ fr: ' Venez voir ', en: 'Discover', it: '' }, origin), { fr: 'Venez voir' })
+eq('rien de changé : rien à garder', c.overridesFor({ ...origin }, origin), {})
+eq('français changé sans les traductions : signalé', c.staleLocales({ fr: 'Venez', en: 'Discover', it: 'Venite' }, origin), ['en'])
+eq('français inchangé : rien à signaler', c.staleLocales({ ...origin }, origin), [])
+
+const before = { fr: 'Découvrez', en: 'Come', it: 'Scopri' }
+eq('seule la langue touchée est envoyée', c.changesFor({ ...before, fr: 'Venez' }, before, origin), { fr: 'Venez' })
+eq('langue vidée ou remise à l\'origine : effacée', c.changesFor({ ...before, en: ' ', fr: 'Découvrez' }, { ...before, fr: 'Venez' }, origin), { fr: null, en: null })
+eq('rien de touché : rien à envoyer', c.changesFor({ ...before }, before, origin), {})
+eq('téléphone avec (0)', c.telHref('+261 (0)32 64 782 91'), 'tel:+261326478291')
+eq('contenu identique reconnu quel que soit l\'ordre', [c.sameContent({ fr: { a: '1', b: '2' } }, { fr: { b: '2', a: '1' }, en: {} }), c.sameContent({}, { fr: { a: '1' } })], [true, false])
+eq('lien téléphone', c.telHref('+261 32 64 782 91'), 'tel:+261326478291')
+eq('lien WhatsApp', c.whatsappHref('+261 32 64 782 91'), 'https://wa.me/261326478291')
+
+eq('réponse du serveur acceptée', c.parseContent({ fr: { 'hero.title': 'A' }, '*': { 'contact.phone': '034' } }).fr['hero.title'], 'A')
+eq('réponse inattendue ignorée', [c.parseContent('<html>'), c.parseContent([1]), c.parseContent({ fr: { a: 3 } })], [{}, {}, { fr: {} }])
+
+eq('chaque champ a un libellé', Object.values(c.FIELDS).filter((f) => !f.label).length, 0)
+const fr = (await import('../src/i18n/locales/fr/translation.json', { with: { type: 'json' } })).default
+eq('chaque texte traduit existe dans les fichiers', Object.entries(c.FIELDS).filter(([k, f]) => !f.shared && typeof c.lookup(fr, k) !== 'string').map(([k]) => k), [])
+
+const { readFileSync, existsSync } = await import('node:fs')
+const php = '../majunga-bo/src/Content/ContentKeys.php'
+if (existsSync(php)) {
+  const server = [...readFileSync(php, 'utf8').split('public static function exists')[0].matchAll(/'((?:hero|about|trust|footer|contact)\.[\w.]+)'/g)].map((m) => m[1])
+  eq('mêmes clés que le serveur', Object.keys(c.FIELDS).sort(), server.sort())
+}
+process.exit(fail ? 1 : 0)

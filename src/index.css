@@ -278,3 +278,16 @@
     }
   }
 }
+
+/* « Modifier le site » : ce qui se touche est entouré */
+.content-editable {
+  cursor: pointer;
+  border-radius: 4px;
+  outline: 2px dashed currentColor;
+  outline-offset: 3px;
+}
+
+.content-editable:hover,
+.content-editable:focus-visible {
+  outline-style: solid;
+}
