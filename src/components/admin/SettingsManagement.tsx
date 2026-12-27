@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSiteSettings } from '../../hooks/useSiteSettings';
 import { Save, Plus, Trash2, Edit, X, AlertCircle, CheckCircle2 } from 'lucide-react';
+import ConfirmDelete from './ui/ConfirmDelete';
+import { PageHeader } from './ui/Page';
+import Button from '../ui/Button';
 import { ApiSiteSetting } from '../../api/madabookingApi';
 import SiteImagesPanel from './SiteImagesPanel';
 
@@ -105,7 +108,28 @@ const ESSENTIAL_SETTINGS = [
   },
 ];
 
+const SETTING_LABELS: Record<string, string> = {
+  maintenance_mode: 'Mode maintenance',
+  maintenance_message: 'Message de maintenance',
+  site_name: 'Nom du site',
+  site_email: 'E-mail de contact',
+  site_phone: 'Téléphone',
+  site_address: 'Adresse',
+  booking_enabled: 'Réservations ouvertes',
+  max_booking_participants: 'Participants maximum',
+  admin_notification_email: 'E-mail qui reçoit les réservations',
+  price_per_km: 'Prix au kilomètre',
+  currency: 'Devise',
+  timezone: 'Fuseau horaire',
+};
+
+const displayValue = (setting: ApiSiteSetting) => {
+  if (setting.valueType === 'boolean') return ['true', '1'].includes(setting.value ?? '') ? 'Activé' : 'Désactivé';
+  return setting.value || '(vide)';
+};
+
 export default function SettingsManagement() {
+  const [toDelete, setToDelete] = useState<ApiSiteSetting | null>(null);
   const {
     settings,
     loading,
@@ -218,10 +242,7 @@ export default function SettingsManagement() {
     }
   };
 
-  const handleDelete = async (id: string, key: string) => {
-    if (!confirm(`Êtes-vous sûr de vouloir supprimer le paramètre "${key}" ?`)) {
-      return;
-    }
+  const handleDelete = async (id: string) => {
 
     try {
       await removeSetting(id);
@@ -312,19 +333,14 @@ export default function SettingsManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-ink">Paramètres du site</h1>
-          <p className="mt-2 text-ink-muted">Gérez les paramètres de configuration du site</p>
-        </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center px-4 py-2 bg-ocean-600 text-white rounded-lg hover:bg-ocean-700 transition-colors"
-        >
-          <Plus className="h-5 w-5 mr-2" />
-          Ajouter un paramètre
-        </button>
-      </div>
+      <PageHeader
+        title="Paramètres"
+        action={
+          <Button variant="outline" className="min-h-11" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setShowAddModal(true)}>
+            Ajouter
+          </Button>
+        }
+      />
 
       <SiteImagesPanel
         getSetting={getSetting}
@@ -370,18 +386,8 @@ export default function SettingsManagement() {
                   {categorySettings.map((setting) => (
                     <div key={setting.id} className="px-6 py-4 hover:bg-sand-50">
                       <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-lg font-medium text-ink">{setting.key}</h3>
-                            {setting.isPublic && (
-                              <span className="px-2 py-1 text-xs bg-ocean-100 text-ocean-800 rounded-full">
-                                Public
-                              </span>
-                            )}
-                            <span className="px-2 py-1 text-xs bg-sand-100 text-ink rounded-full">
-                              {setting.valueType}
-                            </span>
-                          </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-base font-semibold text-ink">{SETTING_LABELS[setting.key] ?? setting.key}</h3>
                           {setting.description && (
                             <p className="mt-1 text-sm text-ink-muted">{setting.description}</p>
                           )}
@@ -393,14 +399,14 @@ export default function SettingsManagement() {
                                   <button
                                     onClick={() => handleSave(setting.key)}
                                     disabled={saving}
-                                    className="inline-flex items-center px-3 py-2 bg-ocean-600 text-white rounded-md hover:bg-ocean-700 disabled:opacity-50"
+                                    className="inline-flex min-h-11 items-center px-3 py-2 bg-ocean-600 text-white rounded-md hover:bg-ocean-700 disabled:opacity-50"
                                   >
                                     <Save className="h-4 w-4 mr-2" />
                                     Enregistrer
                                   </button>
                                   <button
                                     onClick={handleCancel}
-                                    className="inline-flex items-center px-3 py-2 bg-sand-200 text-ink rounded-md hover:bg-sand-300"
+                                    className="inline-flex min-h-11 items-center px-3 py-2 bg-sand-200 text-ink rounded-md hover:bg-sand-300"
                                   >
                                     <X className="h-4 w-4 mr-2" />
                                     Annuler
@@ -408,25 +414,20 @@ export default function SettingsManagement() {
                                 </div>
                               </div>
                             ) : (
-                              <div className="flex items-center gap-4">
-                                <div className="flex-1">
-                                  <p className="text-sm text-ink-light">Valeur actuelle:</p>
-                                  <p className="mt-1 text-ink font-mono text-sm break-all">
-                                    {setting.value || '(vide)'}
-                                  </p>
-                                </div>
+                              <div className="flex flex-wrap items-center gap-3">
+                                <p className="min-w-0 flex-1 break-words font-medium text-ink">{displayValue(setting)}</p>
                                 <div className="flex gap-2">
                                   <button
                                     onClick={() => handleEdit(setting.key)}
-                                    className="inline-flex items-center px-3 py-2 bg-ocean-50 text-ocean-600 rounded-md hover:bg-ocean-100"
+                                    className="inline-flex min-h-11 items-center px-3 py-2 bg-ocean-50 text-ocean-600 rounded-md hover:bg-ocean-100"
                                   >
                                     <Edit className="h-4 w-4 mr-2" />
                                     Modifier
                                   </button>
                                   {!ESSENTIAL_SETTINGS.find((s) => s.key === setting.key) && (
                                     <button
-                                      onClick={() => handleDelete(setting.id!, setting.key)}
-                                      className="inline-flex items-center px-3 py-2 bg-terracotta-50 text-terracotta-600 rounded-md hover:bg-terracotta-100"
+                                      onClick={() => setToDelete(setting)}
+                                      className="inline-flex min-h-11 items-center px-3 py-2 bg-terracotta-50 text-terracotta-600 rounded-md hover:bg-terracotta-100"
                                     >
                                       <Trash2 className="h-4 w-4 mr-2" />
                                       Supprimer
@@ -445,6 +446,15 @@ export default function SettingsManagement() {
             );
           })}
         </div>
+      )}
+
+      {toDelete && (
+        <ConfirmDelete
+          title="Supprimer le paramètre"
+          message={`« ${SETTING_LABELS[toDelete.key] ?? toDelete.key} » sera supprimé.`}
+          onConfirm={() => handleDelete(toDelete.id!)}
+          onClose={() => setToDelete(null)}
+        />
       )}
 
       {/* Modal d'ajout */}

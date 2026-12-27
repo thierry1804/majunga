@@ -1,199 +1,147 @@
 import React, { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { Bus, Calendar, ChevronRight, Home, LogOut, MapPin, Menu, Settings, Sun, Users } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
-import {
-  LayoutDashboard,
-  MapPin,
-  Calendar,
-  Bus,
-  Users,
-  Settings,
-  LogOut,
-  Menu,
-  X,
-  Home
-} from 'lucide-react'
+import Sheet from './ui/Sheet'
+import { ToastProvider, useToast } from './ui/Toast'
 
-interface AdminLayoutProps {
-  children: React.ReactNode
-}
-
-const navigation = [
-  { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
-  { name: 'Tours', href: '/admin/tours', icon: MapPin },
+/** Les trois premiers sont dans la barre du bas sur téléphone, le reste sous « Plus ». */
+const daily = [
+  { name: "Aujourd'hui", href: '/admin', icon: Sun },
   { name: 'Réservations', href: '/admin/bookings', icon: Calendar },
   { name: 'Navettes', href: '/admin/shuttles', icon: Bus },
-  { name: 'Utilisateurs', href: '/admin/users', icon: Users },
-  { name: 'Paramètres', href: '/admin/settings', icon: Settings },
+]
+const others = [
+  { name: 'Circuits', href: '/admin/tours', icon: MapPin, adminOnly: false },
+  { name: 'Utilisateurs', href: '/admin/users', icon: Users, adminOnly: true },
+  { name: 'Paramètres', href: '/admin/settings', icon: Settings, adminOnly: true },
 ]
 
-export default function AdminLayout({ children }: AdminLayoutProps) {
-  const { profile, signOut } = useAuth()
-  const location = useLocation()
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+const roleNames: Record<string, string> = { admin: 'Admin', editor: 'Éditeur', user: 'Utilisateur' }
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <ToastProvider>
+      <Shell>{children}</Shell>
+    </ToastProvider>
+  )
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const { profile, signOut, isAdmin } = useAuth()
+  const { pathname } = useLocation()
+  const toast = useToast()
+  const [more, setMore] = useState(false)
+  const secondary = others.filter((item) => !item.adminOnly || isAdmin())
+  const inMore = secondary.some((item) => item.href === pathname)
 
   const handleSignOut = async () => {
-    try {
-      const { error } = await signOut()
-      if (error) {
-        console.error('Erreur lors de la déconnexion:', error)
-        alert('Erreur lors de la déconnexion. Veuillez réessayer.')
-        return
-      }
-      // Redirection vers la page d'accueil
-      window.location.href = '/'
-    } catch (error) {
-      console.error('Erreur lors de la déconnexion:', error)
-      alert('Erreur lors de la déconnexion. Veuillez réessayer.')
+    const { error } = await signOut()
+    if (error) {
+      toast({ tone: 'error', message: 'Déconnexion impossible. Réessayez.' })
+      return
     }
+    window.location.href = '/'
   }
 
+  const account = (
+    <>
+      <p className="truncate text-sm font-medium text-ink">{profile?.email}</p>
+      <p className="text-xs text-ink-muted">{roleNames[profile?.role ?? ''] ?? ''}</p>
+    </>
+  )
+
+  const rowClass = (active: boolean) =>
+    `flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium ${
+      active ? 'bg-ocean-50 text-ocean-700' : 'text-ink-muted hover:bg-sand-100'
+    }`
+
+  const links = (items: typeof daily, onNavigate?: () => void) =>
+    items.map(({ name, href, icon: Icon }) => (
+      <Link
+        key={href}
+        to={href}
+        onClick={onNavigate}
+        aria-current={pathname === href ? 'page' : undefined}
+        className={rowClass(pathname === href)}
+      >
+        <Icon className="h-5 w-5" aria-hidden="true" />
+        <span className="flex-1">{name}</span>
+        {onNavigate && <ChevronRight className="h-4 w-4" aria-hidden="true" />}
+      </Link>
+    ))
+
+  const exits = (
+    <>
+      <Link to="/" className={rowClass(false)}>
+        <Home className="h-5 w-5" aria-hidden="true" /> Retour au site
+      </Link>
+      <button type="button" onClick={handleSignOut} className={rowClass(false)}>
+        <LogOut className="h-5 w-5" aria-hidden="true" /> Déconnexion
+      </button>
+    </>
+  )
+
   return (
-    <div className="min-h-screen bg-sand-50">
-      {/* Sidebar mobile */}
-      <div className={`fixed inset-0 z-40 lg:hidden ${sidebarOpen ? 'block' : 'hidden'}`}>
-        <div className="fixed inset-0 bg-ink-muted bg-opacity-75" onClick={() => setSidebarOpen(false)} />
-        <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white">
-          <div className="absolute top-0 right-0 -mr-12 pt-2">
-            <button
-              type="button"
-              className="ml-1 flex items-center justify-center h-10 w-10 rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
-              onClick={() => setSidebarOpen(false)}
-            >
-              <X className="h-6 w-6 text-white" />
-            </button>
-          </div>
-          <div className="flex-1 h-0 pt-5 pb-4 overflow-y-auto">
-            <div className="flex-shrink-0 flex items-center px-4">
-              <h1 className="text-xl font-bold text-ink">MadaBooking Admin</h1>
-            </div>
-            <nav className="mt-5 px-2 space-y-1">
-              {navigation.map((item) => {
-                const Icon = item.icon
-                const isActive = location.pathname === item.href
-                return (
-                  <Link
-                    key={item.name}
-                    to={item.href}
-                    className={`group flex items-center px-2 py-2 text-base font-medium rounded-md ${
-                      isActive
-                        ? 'bg-ocean-50 text-ocean-600'
-                        : 'text-ink-muted hover:bg-sand-50 hover:text-ink'
-                    }`}
-                  >
-                    <Icon className="mr-4 h-6 w-6" />
-                    {item.name}
-                  </Link>
-                )
-              })}
-            </nav>
-          </div>
+    <div className="admin min-h-screen bg-sand-50">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-sand-200 lg:bg-white">
+        <p className="px-5 py-5 text-lg font-bold text-ink">MadaBooking</p>
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Navigation de l'admin">
+          {links(daily)}
+          {links(secondary)}
+        </nav>
+        <div className="space-y-1 border-t border-sand-200 p-3">
+          {exits}
+          <div className="px-3 pt-2">{account}</div>
         </div>
-      </div>
+      </aside>
 
-      {/* Sidebar desktop */}
-      <div className="hidden lg:flex lg:flex-shrink-0 lg:fixed lg:inset-y-0 lg:left-0 lg:w-64">
-        <div className="flex flex-col w-64">
-          <div className="flex flex-col h-full bg-white border-r border-sand-200">
-            <div className="flex-1 flex flex-col pt-5 pb-4 overflow-y-auto">
-              <div className="flex items-center flex-shrink-0 px-4">
-                <h1 className="text-xl font-bold text-ink">MadaBooking Admin</h1>
-              </div>
-              <nav className="mt-5 flex-1 px-2 space-y-1">
-                {navigation.map((item) => {
-                  const Icon = item.icon
-                  const isActive = location.pathname === item.href
-                  return (
-                    <Link
-                      key={item.name}
-                      to={item.href}
-                      className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md ${
-                        isActive
-                          ? 'bg-ocean-50 text-ocean-600'
-                          : 'text-ink-muted hover:bg-sand-50 hover:text-ink'
-                      }`}
-                    >
-                      <Icon className="mr-3 h-5 w-5" />
-                      {item.name}
-                    </Link>
-                  )
-                })}
-              </nav>
-            </div>
-            <div className="flex-shrink-0 flex border-t border-sand-200 p-4">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <div className="h-8 w-8 rounded-full bg-ocean-500 flex items-center justify-center">
-                    <span className="text-sm font-medium text-white">
-                      {profile?.full_name?.charAt(0) || profile?.email?.charAt(0) || 'U'}
-                    </span>
-                  </div>
-                </div>
-                <div className="ml-3">
-                  <p className="text-sm font-medium text-ink-muted">
-                    {profile?.full_name || profile?.email}
-                  </p>
-                  <p className="text-xs text-ink-light capitalize">
-                    {profile?.role}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <main className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-10 lg:pl-64">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">{children}</div>
+      </main>
 
-      {/* Main content */}
-      <div className="lg:pl-64 flex flex-col flex-1 min-h-screen">
-        {/* Top bar mobile */}
-        <div className="sticky top-0 z-10 lg:hidden pl-1 pt-1 sm:pl-3 sm:pt-3 bg-sand-50">
-          <button
-            type="button"
-            className="-ml-0.5 -mt-0.5 h-12 w-12 inline-flex items-center justify-center rounded-md text-ink-light hover:text-ink focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ocean-500"
-            onClick={() => setSidebarOpen(true)}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-sand-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        aria-label="Navigation de l'admin"
+      >
+        {daily.map(({ name, href, icon: Icon }) => (
+          <Link
+            key={href}
+            to={href}
+            aria-current={pathname === href ? 'page' : undefined}
+            className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${
+              pathname === href ? 'text-ocean-700' : 'text-ink-muted'
+            }`}
           >
-            <Menu className="h-6 w-6" />
-          </button>
-        </div>
+            <Icon className="h-6 w-6" strokeWidth={pathname === href ? 2.5 : 2} aria-hidden="true" />
+            {name}
+          </Link>
+        ))}
+        <button
+          type="button"
+          onClick={() => setMore(true)}
+          aria-haspopup="dialog"
+          className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${
+            inMore ? 'text-ocean-700' : 'text-ink-muted'
+          }`}
+        >
+          <Menu className="h-6 w-6" strokeWidth={inMore ? 2.5 : 2} aria-hidden="true" />
+          Plus
+        </button>
+      </nav>
 
-        {/* Header */}
-        <div className="bg-white shadow-sm border-b border-sand-200">
-          <div className="px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center py-4">
-              <div className="flex items-center">
-                <Link
-                  to="/"
-                  className="flex items-center text-sm text-ink-light hover:text-ink-muted"
-                >
-                  <Home className="h-4 w-4 mr-1" />
-                  Retour au site
-                </Link>
-              </div>
-              <div className="flex items-center space-x-4">
-                <span className="text-sm text-ink-light">
-                  Connecté en tant que {profile?.role}
-                </span>
-                <button
-                  onClick={handleSignOut}
-                  className="flex items-center text-sm text-ink-light hover:text-ink-muted"
-                >
-                  <LogOut className="h-4 w-4 mr-1" />
-                  Déconnexion
-                </button>
-              </div>
+      {more && (
+        <Sheet title="Plus" onClose={() => setMore(false)}>
+          {(close) => (
+            <div className="space-y-1">
+              {links(secondary, close)}
+              <div className="my-2 border-t border-sand-200" />
+              {exits}
+              <div className="px-3 pt-2">{account}</div>
             </div>
-          </div>
-        </div>
-
-        {/* Page content */}
-        <main className="flex-1 bg-sand-50">
-          <div className="py-6">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              {children}
-            </div>
-          </div>
-        </main>
-      </div>
+          )}
+        </Sheet>
+      )}
     </div>
   )
 }

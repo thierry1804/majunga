@@ -9,7 +9,10 @@ import {
   ApiShuttleSchedule,
   ApiShuttleAvailability
 } from '../../api/madabookingApi'
-import { Plus, Edit, Trash2, Eye, EyeOff, Clock, MapPin, Bus, X, Users } from 'lucide-react'
+import { Plus, Edit, Trash2, Eye, EyeOff, X } from 'lucide-react'
+import ConfirmDelete from './ui/ConfirmDelete'
+import { Empty, ErrorState, Loading, PageHeader } from './ui/Page'
+import Button from '../ui/Button'
 
 interface ShuttleSchedule {
   id: string
@@ -45,6 +48,9 @@ export default function ShuttleManagement() {
   const [availability, setAvailability] = useState<Record<string, ApiShuttleAvailability>>({})
   const [availabilityError, setAvailabilityError] = useState(false)
   const [showModal, setShowModal] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [formError, setFormError] = useState('')
+  const [toDelete, setToDelete] = useState<ShuttleSchedule | null>(null)
   const [editingSchedule, setEditingSchedule] = useState<ShuttleSchedule | null>(null)
   const [formData, setFormData] = useState({
     departure_time: '',
@@ -88,6 +94,7 @@ export default function ShuttleManagement() {
   }, [availabilityDate, schedules])
 
   const fetchSchedules = async () => {
+    setLoadError('')
     try {
       const apiSchedules = await getShuttleSchedules()
       // Convertir ApiShuttleSchedule vers le format interne
@@ -108,6 +115,7 @@ export default function ShuttleManagement() {
       setSchedules(convertedSchedules)
     } catch (error) {
       console.error('Erreur lors du chargement des horaires:', error)
+      setLoadError('Impossible de charger les horaires.')
     } finally {
       setLoading(false)
     }
@@ -122,6 +130,7 @@ export default function ShuttleManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setFormError('')
     
     try {
       const scheduleData: Partial<ApiShuttleSchedule> = {
@@ -146,6 +155,7 @@ export default function ShuttleManagement() {
       resetForm()
     } catch (error) {
       console.error('Erreur lors de la sauvegarde:', error)
+      setFormError("L'horaire n'a pas été enregistré. Vérifiez les champs et réessayez.")
     }
   }
 
@@ -166,13 +176,12 @@ export default function ShuttleManagement() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer cet horaire ?')) return
-
     try {
       await deleteShuttleSchedule(id)
       await fetchSchedules()
     } catch (error) {
       console.error('Erreur lors de la suppression:', error)
+      setActionError('Suppression impossible. Réessayez dans un instant.')
     }
   }
 
@@ -192,6 +201,7 @@ export default function ShuttleManagement() {
   }
 
   const resetForm = () => {
+    setFormError('')
     setFormData({
       departure_time: '',
       arrival_time: '',
@@ -232,64 +242,71 @@ export default function ShuttleManagement() {
 
   const renderSeats = (schedule: ShuttleSchedule) => {
     const info = availability[schedule.id]
-    const capacity = info ? info.capacity : schedule.available_seats
-    const full = !!info && info.remaining <= 0
+    if (!info) return <span>{schedule.available_seats ?? '?'} places par départ</span>
     return (
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-        <span className="inline-flex items-center text-ink-light">
-          <Users className="h-4 w-4 mr-1" />
-          {capacity ?? '?'} places par départ
-        </span>
-        {info && (
-          full ? (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-terracotta-100 text-terracotta-600">
-              Complet
-            </span>
-          ) : (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-ocean-100 text-ocean-800">
-              {info.remaining} place{info.remaining > 1 ? 's' : ''} restante{info.remaining > 1 ? 's' : ''} sur {info.capacity}
-            </span>
-          )
-        )}
-        {info && info.departed && (
-          <span className="text-xs text-ink-light">Départ déjà passé</span>
-        )}
-      </div>
+      <span className={info.remaining <= 0 ? 'font-semibold text-terracotta-600' : ''}>
+        {info.remaining <= 0
+          ? 'Complet'
+          : `${info.remaining} place${info.remaining > 1 ? 's' : ''} restante${info.remaining > 1 ? 's' : ''} sur ${info.capacity}`}
+        {info.departed && ' · départ passé'}
+      </span>
     )
   }
+
+  const renderSchedule = (schedule: ShuttleSchedule) => (
+    <li key={schedule.id} className="rounded-xl border border-sand-200 bg-white p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-xl font-semibold tabular-nums text-ink">
+          {formatTime(schedule.departure_time)}
+          <span className="ml-2 text-sm font-normal text-ink-muted">
+            arrivée {formatTime(schedule.arrival_time)} ({getDuration(schedule.departure_time, schedule.arrival_time)})
+          </span>
+        </p>
+        <p className="shrink-0 font-semibold tabular-nums text-ink">{formatCurrency(schedule.price)}</p>
+      </div>
+      <p className="mt-1 text-sm text-ink">{schedule.route}</p>
+      <p className="mt-1 text-sm text-ink-muted">{renderSeats(schedule)}</p>
+      <div className="mt-3 flex items-center gap-2 border-t border-sand-200 pt-3">
+        <Button variant="outline" className="min-h-11" leftIcon={<Edit className="h-4 w-4" />} onClick={() => handleEdit(schedule)}>
+          Modifier
+        </Button>
+        <Button
+          variant="ghost"
+          className="min-h-11"
+          leftIcon={schedule.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          onClick={() => toggleActive(schedule)}
+        >
+          {schedule.is_active ? 'Masquer' : 'Publier'}
+        </Button>
+        <button
+          type="button"
+          className="admin-icon-button ml-auto text-terracotta-600"
+          aria-label={`Supprimer l'horaire de ${formatTime(schedule.departure_time)}`}
+          onClick={() => setToDelete(schedule)}
+        >
+          <Trash2 className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+    </li>
+  )
 
   const activeSchedules = schedules.filter(s => s.is_active)
   const inactiveSchedules = schedules.filter(s => !s.is_active)
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-ocean-600"></div>
-      </div>
-    )
-  }
+  if (loading) return <Loading />
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Gestion des Navettes</h1>
-          <p className="mt-1 text-sm text-ink-light">
-            Gérez les horaires et tarifs des navettes
-          </p>
-        </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-ocean-600 hover:bg-ocean-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ocean-500"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Nouvel horaire
-        </button>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Navettes"
+        action={
+          <Button className="min-h-11" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setShowModal(true)}>
+            Nouvel horaire
+          </Button>
+        }
+      />
 
-      {/* Places restantes par jour */}
-      <div className="bg-white p-4 rounded-lg shadow flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="availability-date" className="text-sm font-medium text-ink-muted">
           Places restantes le
         </label>
@@ -298,242 +315,48 @@ export default function ShuttleManagement() {
           type="date"
           value={availabilityDate}
           onChange={(e) => setAvailabilityDate(e.target.value)}
-          className="block border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500 text-sm"
+          className="admin-field !w-auto"
         />
-        <button
-          type="button"
-          onClick={() => setAvailabilityDate(getTodayIso())}
-          className="px-3 py-2 border border-sand-300 rounded-md text-sm font-medium text-ink-muted bg-white hover:bg-sand-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ocean-500"
-        >
-          Aujourd'hui
-        </button>
-        {availabilityError && (
-          <span className="text-sm text-terracotta-600">
-            Les places restantes sont indisponibles pour le moment.
-          </span>
+        {availabilityDate !== getTodayIso() && (
+          <Button variant="ghost" className="min-h-11" onClick={() => setAvailabilityDate(getTodayIso())}>
+            Aujourd'hui
+          </Button>
         )}
       </div>
-
+      {availabilityError && (
+        <p className="text-sm text-terracotta-600">Les places restantes sont indisponibles pour le moment.</p>
+      )}
       {actionError && (
-        <div className="p-3 rounded-md bg-terracotta-100 text-terracotta-600 text-sm" role="alert">
+        <p className="rounded-lg bg-terracotta-50 p-3 text-sm text-ink" role="alert">
           {actionError}
-        </div>
+        </p>
       )}
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <Bus className="h-6 w-6 text-ocean-600" />
-              </div>
-              <div className="ml-5 w-0 flex-1">
-                <dl>
-                  <dt className="text-sm font-medium text-ink-light truncate">
-                    Total horaires
-                  </dt>
-                  <dd className="text-lg font-medium text-ink">
-                    {schedules.length}
-                  </dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <Eye className="h-6 w-6 text-ocean-600" />
-              </div>
-              <div className="ml-5 w-0 flex-1">
-                <dl>
-                  <dt className="text-sm font-medium text-ink-light truncate">
-                    Horaires actifs
-                  </dt>
-                  <dd className="text-lg font-medium text-ink">
-                    {activeSchedules.length}
-                  </dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <EyeOff className="h-6 w-6 text-ink-light" />
-              </div>
-              <div className="ml-5 w-0 flex-1">
-                <dl>
-                  <dt className="text-sm font-medium text-ink-light truncate">
-                    Horaires inactifs
-                  </dt>
-                  <dd className="text-lg font-medium text-ink">
-                    {inactiveSchedules.length}
-                  </dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Active Schedules */}
-      <div className="bg-white shadow overflow-hidden sm:rounded-md">
-        <div className="px-4 py-5 sm:px-6">
-          <h3 className="text-lg leading-6 font-medium text-ink">
-            Horaires actifs ({activeSchedules.length})
-          </h3>
-        </div>
-        <ul className="divide-y divide-sand-200">
-          {activeSchedules.map((schedule) => (
-            <li key={schedule.id}>
-              <div className="px-4 py-4 sm:px-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-4">
-                        <div className="flex items-center space-x-2">
-                          <Clock className="h-5 w-5 text-ink-light" />
-                          <span className="text-sm font-medium text-ink">
-                            {formatTime(schedule.departure_time)}
-                          </span>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <MapPin className="h-5 w-5 text-ink-light" />
-                          <span className="text-sm text-ink-muted">
-                            {schedule.route}
-                          </span>
-                        </div>
-                        <div className="text-sm text-ink-light">
-                          Arrivée: {formatTime(schedule.arrival_time)}
-                        </div>
-                        <div className="text-sm text-ink-light">
-                          Durée: {getDuration(schedule.departure_time, schedule.arrival_time)}
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-4">
-                        <div className="text-right">
-                          <p className="text-lg font-semibold text-ocean-600">
-                            {formatCurrency(schedule.price)}
-                          </p>
-                        </div>
-                        <div className="flex space-x-2">
-                          <button
-                            onClick={() => toggleActive(schedule)}
-                            className="p-2 text-ocean-600 hover:bg-ocean-50 rounded-full"
-                            title="Désactiver"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleEdit(schedule)}
-                            className="p-2 text-ink-light hover:text-ocean-600 hover:bg-ocean-50 rounded-full"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(schedule.id)}
-                            className="p-2 text-ink-light hover:text-terracotta-600 hover:bg-terracotta-50 rounded-full"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                    {renderSeats(schedule)}
-                  </div>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* Inactive Schedules */}
-      {inactiveSchedules.length > 0 && (
-        <div className="bg-white shadow overflow-hidden sm:rounded-md">
-          <div className="px-4 py-5 sm:px-6">
-            <h3 className="text-lg leading-6 font-medium text-ink">
-              Horaires inactifs ({inactiveSchedules.length})
-            </h3>
-          </div>
-          <ul className="divide-y divide-sand-200">
-            {inactiveSchedules.map((schedule) => (
-              <li key={schedule.id} className="bg-sand-50">
-                <div className="px-4 py-4 sm:px-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-4">
-                          <div className="flex items-center space-x-2">
-                            <Clock className="h-5 w-5 text-ink-light" />
-                            <span className="text-sm font-medium text-ink-light">
-                              {formatTime(schedule.departure_time)}
-                            </span>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <MapPin className="h-5 w-5 text-ink-light" />
-                            <span className="text-sm text-ink-light">
-                              {schedule.route}
-                            </span>
-                          </div>
-                          <div className="text-sm text-ink-light">
-                            Arrivée: {formatTime(schedule.arrival_time)}
-                          </div>
-                        </div>
-                        <div className="flex items-center space-x-4">
-                          <div className="text-right">
-                            <p className="text-lg font-semibold text-ink-light">
-                              {formatCurrency(schedule.price)}
-                            </p>
-                          </div>
-                          <div className="flex space-x-2">
-                            <button
-                              onClick={() => toggleActive(schedule)}
-                              className="p-2 text-ink-light hover:text-ocean-600 hover:bg-ocean-50 rounded-full"
-                              title="Activer"
-                            >
-                              <EyeOff className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleEdit(schedule)}
-                              className="p-2 text-ink-light hover:text-ocean-600 hover:bg-ocean-50 rounded-full"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(schedule.id)}
-                              className="p-2 text-ink-light hover:text-terracotta-600 hover:bg-terracotta-50 rounded-full"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                      {renderSeats(schedule)}
-                    </div>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {loadError ? (
+        <ErrorState message={loadError} onRetry={fetchSchedules} />
+      ) : (
+        <>
+          {activeSchedules.length === 0 ? (
+            <Empty>Aucun horaire publié. Ajoutez-en un avec « Nouvel horaire ».</Empty>
+          ) : (
+            <ul className="grid gap-3 lg:grid-cols-2">{activeSchedules.map(renderSchedule)}</ul>
+          )}
+          {inactiveSchedules.length > 0 && (
+            <section className="pt-4">
+              <h2 className="mb-3 text-base font-semibold text-ink">Masqués du site ({inactiveSchedules.length})</h2>
+              <ul className="grid gap-3 lg:grid-cols-2">{inactiveSchedules.map(renderSchedule)}</ul>
+            </section>
+          )}
+        </>
       )}
 
-      {schedules.length === 0 && (
-        <div className="text-center py-12">
-          <Bus className="mx-auto h-12 w-12 text-ink-light" />
-          <h3 className="mt-2 text-sm font-medium text-ink">Aucun horaire</h3>
-          <p className="mt-1 text-sm text-ink-light">
-            Commencez par créer un nouvel horaire de navette.
-          </p>
-        </div>
+      {toDelete && (
+        <ConfirmDelete
+          title="Supprimer l'horaire"
+          message={`Le départ de ${formatTime(toDelete.departure_time)} (${toDelete.route}) sera supprimé. Pour le retirer du site sans le perdre, choisissez plutôt « Masquer ».`}
+          onConfirm={() => handleDelete(toDelete.id)}
+          onClose={() => setToDelete(null)}
+        />
       )}
 
       {/* Offcanvas */}
@@ -564,6 +387,11 @@ export default function ShuttleManagement() {
             {/* Scrollable content */}
             <div className="overflow-y-auto flex-grow p-6">
               <form id="shuttle-form" onSubmit={handleSubmit} className="space-y-4">
+                {formError && (
+                  <p role="alert" className="rounded-lg bg-terracotta-50 p-3 text-sm text-ink">
+                    {formError}
+                  </p>
+                )}
                 <div>
                   <label className="block text-sm font-medium text-ink-muted">
                     Itinéraire
