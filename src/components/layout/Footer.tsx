@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import Button from '../ui/Button';
 import { useContext } from 'react';
+import { SECTIONS, heroFirst } from '../../layout/layout';
+import { useSections } from '../../layout/layoutStore';
 import Editable, { EditContext } from '../../content/Editable';
 import { useShared, useSiteContent } from '../../content/contentStore';
 import { FIELDS, pickPage, telHref, whatsappHref } from '../../content/content';
@@ -10,6 +12,7 @@ import { FIELDS, pickPage, telHref, whatsappHref } from '../../content/content';
 export default function Footer() {
   const { t } = useTranslation();
   const content = useSiteContent();
+  const sections = useSections();
   const editing = !!useContext(EditContext);
   const currentYear = new Date().getFullYear();
   const phone = useShared('contact.phone');
@@ -18,12 +21,12 @@ export default function Footer() {
   const address = useShared('contact.address', t('footer.address'));
 
   const quickLinks = [
-    { href: '#home', label: t('navigation.home') },
+    { href: heroFirst(sections) ? '#home' : '#main-content', label: t('navigation.home') },
     { href: '#about', label: t('navigation.about') },
     { href: '#tours', label: t('tours.title') },
     { href: '#shuttle', label: t('shuttle.title') },
     { href: '#booking', label: t('booking.title') },
-  ];
+  ].filter(({ href }) => sections.every((s) => !s.hidden || `#${SECTIONS[s.id].anchor}` !== href));
 
   return (
     <footer className="bg-ocean-900 text-sand-100">

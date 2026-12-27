@@ -1,3 +1,4 @@
+import { Fragment, ReactElement } from 'react';
 import SkipLink from './layout/SkipLink';
 import ScrollProgress from './motion/ScrollProgress';
 import Navbar from './layout/Navbar';
@@ -10,30 +11,43 @@ import ShuttleSection from './sections/ShuttleSection';
 import BookingSection from './sections/BookingSection';
 import Footer from './layout/Footer';
 import { BookingSelectionProvider } from '../contexts/BookingSelectionContext';
+import { Section, SectionId, heroFirst, withDividers } from '../layout/layout';
+import { LayoutContext, usePublishedSections } from '../layout/layoutStore';
 
-/** La page publique, partagée par le site et par « Modifier le site ». */
-export default function Landing() {
+const BLOCKS: Record<SectionId, ReactElement> = {
+  hero: <HeroSection />,
+  trust: <TrustBar />,
+  about: <AboutSection />,
+  tours: <ToursSection />,
+  shuttle: <ShuttleSection />,
+  booking: <BookingSection />,
+};
+
+/** La page publique, partagée par le site, « Modifier le site » et l'aperçu du brouillon. */
+export default function Landing({ sections }: { sections?: Section[] }) {
+  const published = usePublishedSections();
+  const layout = sections ?? published;
+
   return (
-    <BookingSelectionProvider>
-      <div className="min-h-screen bg-sand-50">
-        <SkipLink />
-        <ScrollProgress />
-        <div className="grain-overlay" aria-hidden="true" />
-        <Navbar />
-        <main id="main-content">
-          <HeroSection />
-          <SectionDivider tone="hero-to-sand" />
-          <TrustBar />
-          <AboutSection />
-          <SectionDivider tone="sand-to-white" />
-          <ToursSection />
-          <SectionDivider tone="sand-to-sand-light" />
-          <ShuttleSection />
-          <SectionDivider tone="sand-light-to-white" />
-          <BookingSection />
-        </main>
-        <Footer />
-      </div>
-    </BookingSelectionProvider>
+    <LayoutContext.Provider value={layout}>
+      <BookingSelectionProvider>
+        <div className="min-h-screen bg-sand-50">
+          <SkipLink />
+          <ScrollProgress />
+          <div className="grain-overlay" aria-hidden="true" />
+          <Navbar />
+          {/* Sans la grande photo en tête, le menu fixe ne doit rien recouvrir */}
+          <main id="main-content" className={heroFirst(layout) ? undefined : 'pt-20'}>
+            {withDividers(layout).map(({ id, divider }) => (
+              <Fragment key={id}>
+                {divider && <SectionDivider tone={divider} />}
+                <div data-section={id}>{BLOCKS[id]}</div>
+              </Fragment>
+            ))}
+          </main>
+          <Footer />
+        </div>
+      </BookingSelectionProvider>
+    </LayoutContext.Provider>
   )
 }

@@ -7,10 +7,13 @@ import HeroBackground from '../motion/HeroBackground';
 import HeroEntrance from '../motion/HeroEntrance';
 import { EditablePhoto } from '../../content/Editable';
 import NextDepartures from './NextDepartures';
+import { useShown } from '../../layout/layoutStore';
 import { useHeroScrollFade } from '../../hooks/useHeroScrollFade';
 
 export default function HeroSection() {
   const { t } = useTranslation();
+  // Un bouton vers une section masquée ne mènerait nulle part
+  const shown = useShown();
   const { style: contentFadeStyle } = useHeroScrollFade(0.7);
 
   return (
@@ -65,46 +68,52 @@ export default function HeroSection() {
 
           <HeroEntrance delay={280}>
             <div className="flex flex-col sm:flex-row gap-3 mb-8">
-              <Button
-                size="lg"
-                variant="secondary"
-                onClick={() =>
-                  document.querySelector('#tours')?.scrollIntoView({ behavior: 'smooth' })
-                }
-              >
-                {t('hero.discoverTours')}
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="border-sand-50/50 text-sand-50 hover:bg-sand-50/10 hover:border-sand-50/70 bg-ocean-900/20"
-                onClick={() =>
-                  document.querySelector('#shuttle')?.scrollIntoView({ behavior: 'smooth' })
-                }
-              >
-                {t('hero.bookShuttle')}
-              </Button>
+              {shown('tours') && (
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  onClick={() =>
+                    document.querySelector('#tours')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                >
+                  {t('hero.discoverTours')}
+                </Button>
+              )}
+              {shown('shuttle') && (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="border-sand-50/50 text-sand-50 hover:bg-sand-50/10 hover:border-sand-50/70 bg-ocean-900/20"
+                  onClick={() =>
+                    document.querySelector('#shuttle')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                >
+                  {t('hero.bookShuttle')}
+                </Button>
+              )}
             </div>
           </HeroEntrance>
           </div>
-          <NextDepartures />
+          {shown('shuttle') && <NextDepartures />}
         </div>
       </Container>
 
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 hidden md:flex flex-col items-center gap-1.5">
-        <span className="text-[10px] uppercase tracking-[0.18em] text-sand-100/40">
-          {t('hero.scrollDown')}
-        </span>
-        <button
-          aria-label={t('hero.scrollDown')}
-          onClick={() =>
-            document.querySelector('#about')?.scrollIntoView({ behavior: 'smooth' })
-          }
-          className="text-sand-100/50 hover:text-sand-50 transition-colors p-1.5 motion-safe:scroll-hint"
-        >
-          <ArrowDown size={16} />
-        </button>
-      </div>
+      {shown('about') && (
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 hidden md:flex flex-col items-center gap-1.5">
+          <span className="text-[10px] uppercase tracking-[0.18em] text-sand-100/40">
+            {t('hero.scrollDown')}
+          </span>
+          <button
+            aria-label={t('hero.scrollDown')}
+            onClick={() =>
+              document.querySelector('#about')?.scrollIntoView({ behavior: 'smooth' })
+            }
+            className="text-sand-100/50 hover:text-sand-50 transition-colors p-1.5 motion-safe:scroll-hint"
+          >
+            <ArrowDown size={16} />
+          </button>
+        </div>
+      )}
     </section>
   );
 }

@@ -5,13 +5,18 @@ import LanguageSwitcher from '../LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import Button from '../ui/Button';
+import { SECTIONS, heroFirst } from '../../layout/layout';
+import { useSections } from '../../layout/layoutStore';
 
 export default function Navbar() {
   const { t, i18n } = useTranslation();
   const { user, profile, canAccessAdmin, signOut } = useAuth();
   const [, setLang] = useState(i18n.language);
   const [isOpen, setIsOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [scrolled, setIsScrolled] = useState(false);
+  const sections = useSections();
+  // Opaque dès qu'il n'y a plus la grande photo en haut de page
+  const isScrolled = scrolled || !heroFirst(sections);
   const [activeSection, setActiveSection] = useState('home');
 
   useEffect(() => {
@@ -20,26 +25,35 @@ export default function Navbar() {
     return () => i18n.off('languageChanged', onLangChanged);
   }, [i18n]);
 
+  const labels: Record<string, string> = {
+    about: t('navigation.about'),
+    tours: t('tours.title'),
+    shuttle: t('shuttle.title'),
+    booking: t('booking.title'),
+  };
+  // Le menu suit l'ordre de la page, sans les sections masquées
+  const shown = sections.filter((s) => !s.hidden).map((s) => SECTIONS[s.id].anchor);
+  const home = heroFirst(sections) ? '#home' : '#main-content';
   const navLinks = [
-    { href: '#home', id: 'home', label: t('navigation.home') },
-    { href: '#about', id: 'about', label: t('navigation.about') },
-    { href: '#tours', id: 'tours', label: t('tours.title') },
-    { href: '#shuttle', id: 'shuttle', label: t('shuttle.title') },
-    { href: '#booking', id: 'booking', label: t('booking.title') },
+    { href: home, id: 'home', label: t('navigation.home') },
+    ...shown.flatMap((id) => (id && labels[id] ? [{ href: `#${id}`, id, label: labels[id] }] : [])),
   ];
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 40);
 
-      const sections = ['home', 'about', 'tours', 'shuttle', 'booking'];
-      for (const id of [...sections].reverse()) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= 120) {
-          setActiveSection(id);
-          break;
+      // La section active est la dernière passée sous le menu, quel que soit l'ordre
+      let current = 'home';
+      let closest = -Infinity;
+      for (const id of ['home', 'about', 'tours', 'shuttle', 'booking']) {
+        const top = document.getElementById(id)?.getBoundingClientRect().top;
+        if (top !== undefined && top <= 120 && top > closest) {
+          current = id;
+          closest = top;
         }
       }
+      setActiveSection(current);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -92,7 +106,7 @@ export default function Navbar() {
     >
       <div className="max-w-content mx-auto px-5 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center">
-          <a href="#home" className="flex items-baseline gap-0.5 group">
+          <a href={home} className="flex items-baseline gap-0.5 group">
             <span
               className={`font-display text-xl font-semibold tracking-tight transition-colors ${
                 isScrolled ? 'text-ocean-700' : 'text-sand-50'
