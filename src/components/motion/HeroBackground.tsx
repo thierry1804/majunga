@@ -4,7 +4,7 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { useSiteImages } from '../../hooks/useSiteImages';
 
 /**
- * Fond du hero. La photo vient du back-office (Paramètres > Photos du site).
+ * Fond du hero. La photo se choisit sur la page, dans « Modifier le site ».
  * Sans photo, on affiche l'illustration de la marque.
  */
 export default function HeroBackground() {
@@ -12,7 +12,7 @@ export default function HeroBackground() {
   const { images, loading } = useSiteImages();
 
   // Pendant le chargement : aplat de marque, pour éviter un flash entre illustration et photo.
-  if (loading) {
+  if (loading && !images.hero_image) {
     return <div className="absolute inset-0 bg-ocean-900" aria-hidden="true" />;
   }
 

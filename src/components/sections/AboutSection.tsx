@@ -4,7 +4,7 @@ import SectionHeader from '../ui/SectionHeader';
 import RevealOnScroll from '../motion/RevealOnScroll';
 import ParallaxLayer from '../motion/ParallaxLayer';
 import SmartImage from '../ui/SmartImage';
-import Editable from '../../content/Editable';
+import Editable, { EditablePhoto } from '../../content/Editable';
 import { useShared } from '../../content/contentStore';
 import { useSiteImages } from '../../hooks/useSiteImages';
 
@@ -44,10 +44,11 @@ export default function AboutSection() {
               >
                 <SmartImage
                   src={images.about_image_main}
-                  pending={imagesLoading}
+                  pending={imagesLoading && !images.about_image_main}
                   alt={t('about.imageAlt.main')}
                   className="w-full h-full min-h-[300px] md:min-h-[520px] object-cover"
                 />
+                <EditablePhoto k="photo.aboutMain" className="bottom-8 left-3" />
               </ParallaxLayer>
               <ParallaxLayer
                 className="col-span-4 overflow-hidden rounded-xl"
@@ -56,10 +57,11 @@ export default function AboutSection() {
               >
                 <SmartImage
                   src={images.about_image_secondary}
-                  pending={imagesLoading}
+                  pending={imagesLoading && !images.about_image_secondary}
                   alt={t('about.imageAlt.secondary')}
                   className="w-full h-full min-h-[140px] md:min-h-[250px] object-cover"
                 />
+                <EditablePhoto k="photo.aboutSecondary" className="bottom-6 left-1" />
               </ParallaxLayer>
               <RevealOnScroll delay={140} y={12} className="col-span-4">
                 <div className="bg-ocean-700 rounded-xl p-5 md:p-6 flex flex-col justify-end min-h-[140px] md:min-h-[250px] h-full">
