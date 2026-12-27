@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { 
   login as apiLogin, 
+  loginWithGoogle,
   logout as apiLogout, 
   getCurrentUser, 
   getMe,
@@ -46,6 +47,7 @@ interface AuthContextType {
   session: Session | null
   loading: boolean
   signIn: (email: string, password: string) => Promise<{ data: any; error: any }>
+  signInWithGoogle: (credential: string) => Promise<{ error: { message: string } | null }>
   signUp: (email: string, password: string, fullName?: string) => Promise<{ data: any; error: any }>
   signOut: () => Promise<{ error: any }>
   resetPassword: (email: string) => Promise<{ data: any; error: any }>
@@ -163,6 +165,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const signInWithGoogle = async (credential: string) => {
+    try {
+      const { user } = await loginWithGoogle(credential);
+
+      setUser(user);
+      setProfile({
+        id: user.id || '',
+        email: user.email,
+        full_name: null,
+        role: convertApiRoleToProfileRole(user.roles),
+        created_at: '',
+        updated_at: ''
+      });
+      setSession({ user });
+
+      return { error: null };
+    } catch (error: unknown) {
+      return { error: { message: error instanceof Error ? error.message : 'Connexion Google impossible.' } };
+    }
+  }
+
   const signUp = async (email: string, password: string, fullName?: string) => {
     console.warn('[signUp] Authentification désactivée - Supabase supprimé')
     return { data: null, error: { message: 'Authentification désactivée - Supabase a été supprimé' } }
@@ -217,6 +240,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     loading,
     signIn,
+    signInWithGoogle,
     signUp,
     signOut,
     resetPassword,
