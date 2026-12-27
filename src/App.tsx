@@ -3,6 +3,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import ResetPasswordPage from './components/auth/ResetPasswordPage';
 import Landing from './components/Landing';
+import LegalPage from './components/LegalPage';
 import ContentEditor from './components/content/ContentEditor';
 import AdminLayout from './components/admin/AdminLayout';
 import Dashboard from './components/admin/Dashboard';
@@ -29,6 +30,9 @@ function AppContent() {
       <Route path="/" element={
         <Landing />
       } />
+
+        <Route path="/conditions" element={<LegalPage name="page.terms" titleKey="footer.terms" />} />
+        <Route path="/confidentialite" element={<LegalPage name="page.privacy" titleKey="footer.privacy" />} />
 
         {/* Route de réinitialisation de mot de passe */}
         <Route path="/reset-password" element={<ResetPasswordPage />} />

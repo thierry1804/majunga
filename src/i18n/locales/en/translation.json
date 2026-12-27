@@ -237,5 +237,9 @@
         "ctaTitle": "Ready to discover Majunga?",
         "ctaDescription": "Book your tour or airport shuttle in just a few minutes.",
         "ctaButton": "Book now"
-    }
+    },
+  "legal": {
+    "empty": "This page is not available yet.",
+    "back": "Back to home"
+  }
 }

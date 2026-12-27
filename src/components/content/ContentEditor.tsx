@@ -1,4 +1,4 @@
-import { MouseEvent, useEffect, useState } from 'react'
+import { MouseEvent, Suspense, lazy, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { EditContext } from '../../content/Editable'
@@ -8,6 +8,9 @@ import Landing from '../Landing'
 import FieldSheet from './FieldSheet'
 import PhotoSheet from './PhotoSheet'
 import { FIELDS, LOCALES } from '../../content/content'
+
+// L'éditeur de texte mis en forme ne se charge que quand on ouvre une page
+const PageSheet = lazy(() => import('./PageSheet'))
 
 /** Les liens et boutons du site n'agissent pas pendant qu'on le modifie. */
 function freeze(e: MouseEvent) {
@@ -97,12 +100,16 @@ function Editor() {
             Terminer
           </Link>
         </div>
-        {name &&
-          (FIELDS[name].photo ? (
-            <PhotoSheet key={name} name={name} onClose={() => setName(null)} />
-          ) : (
-            <FieldSheet key={name} name={name} onClose={() => setName(null)} />
-          ))}
+        <Suspense fallback={null}>
+          {name &&
+            (FIELDS[name].page ? (
+              <PageSheet key={name} name={name} onClose={() => setName(null)} />
+            ) : FIELDS[name].photo ? (
+              <PhotoSheet key={name} name={name} onClose={() => setName(null)} />
+            ) : (
+              <FieldSheet key={name} name={name} onClose={() => setName(null)} />
+            ))}
+        </Suspense>
       </div>
     </>
   )
