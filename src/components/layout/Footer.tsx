@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import Button from '../ui/Button';
 import { useContext } from 'react';
+import { SECTIONS, heroFirst } from '../../layout/layout';
+import { useSections } from '../../layout/layoutStore';
 import Editable, { EditContext } from '../../content/Editable';
 import { useShared, useSiteContent } from '../../content/contentStore';
 import { FIELDS, pickPage, telHref, whatsappHref } from '../../content/content';
@@ -10,21 +12,21 @@ import { FIELDS, pickPage, telHref, whatsappHref } from '../../content/content';
 export default function Footer() {
   const { t } = useTranslation();
   const content = useSiteContent();
+  const sections = useSections();
   const editing = !!useContext(EditContext);
   const currentYear = new Date().getFullYear();
   const phone = useShared('contact.phone');
   const email = useShared('contact.email');
   const whatsappUrl = whatsappHref(useShared('contact.whatsapp'));
   const address = useShared('contact.address', t('footer.address'));
-  const text = (k: string) => <Editable k={k}>{t(k)}</Editable>;
 
   const quickLinks = [
-    { href: '#home', label: t('navigation.home') },
+    { href: heroFirst(sections) ? '#home' : '#main-content', label: t('navigation.home') },
     { href: '#about', label: t('navigation.about') },
     { href: '#tours', label: t('tours.title') },
     { href: '#shuttle', label: t('shuttle.title') },
     { href: '#booking', label: t('booking.title') },
-  ];
+  ].filter(({ href }) => sections.every((s) => !s.hidden || `#${SECTIONS[s.id].anchor}` !== href));
 
   return (
     <footer className="bg-ocean-900 text-sand-100">
@@ -33,9 +35,9 @@ export default function Footer() {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
               <p className="font-display text-xl md:text-2xl font-semibold text-sand-50 mb-2">
-                {text('footer.ctaTitle')}
+                {t('footer.ctaTitle')}
               </p>
-              <p className="text-sand-200/75 text-sm max-w-md">{text('footer.ctaDescription')}</p>
+              <p className="text-sand-200/75 text-sm max-w-md">{t('footer.ctaDescription')}</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <Button
@@ -44,7 +46,7 @@ export default function Footer() {
                   document.querySelector('#booking')?.scrollIntoView({ behavior: 'smooth' })
                 }
               >
-                {text('footer.ctaButton')}
+                {t('footer.ctaButton')}
               </Button>
               <a
                 href={whatsappUrl}
@@ -67,7 +69,7 @@ export default function Footer() {
               Mada<span className="text-terracotta-400">Booking</span>
             </p>
             <p className="text-sand-200/75 leading-relaxed max-w-sm text-sm mt-3">
-              {text('footer.tagline')}
+              {t('footer.tagline')}
             </p>
           </div>
 

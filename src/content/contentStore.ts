@@ -72,8 +72,8 @@ export function useShared(key: string, fallback = SHARED_DEFAULTS[key] ?? ''): s
 
 /** Valeurs d'origine d'un champ, par langue (ou sous `*`). */
 export function originOf(key: string): Values {
-  if (FIELDS[key].photo) return { '*': '' }
-  if (FIELDS[key].shared) {
+  if (FIELDS[key]?.photo) return { '*': '' }
+  if (FIELDS[key]?.shared) {
     return { '*': SHARED_DEFAULTS[key] ?? lookup(fr, 'footer.address') ?? '' }
   }
   return Object.fromEntries(LOCALES.map((locale: Locale) => [locale, lookup(defaults[locale], key) ?? '']))

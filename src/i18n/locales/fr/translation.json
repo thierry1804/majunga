@@ -29,7 +29,8 @@
         "discoverTours": "Voir les circuits",
         "nextShuttles": "Prochaines navettes",
         "bookShuttle": "Navette aéroport",
-        "scrollDown": "Défiler vers le bas"
+        "scrollDown": "Défiler vers le bas",
+        "location": "Mahajanga · Madagascar"
     },
     "about": {
         "title": "À propos de Majunga",
@@ -215,8 +216,17 @@
                 "serviceTour": "Veuillez sélectionner un circuit.",
                 "serviceShuttle": "Veuillez sélectionner une navette.",
                 "network": "Erreur réseau. Veuillez réessayer.",
-                "payment": "Le paiement a échoué. Veuillez réessayer."
+                "payment": "Le paiement a échoué. Veuillez réessayer.",
+                "disabled": "Les réservations sont temporairement désactivées.",
+                "maxParticipants": "Maximum {{max}} participants.",
+                "customPoints": "Sélectionnez le départ et l’arrivée sur la carte.",
+                "customTime": "Indiquez l’heure de départ souhaitée.",
+                "customPrice": "Le prix estimé n’a pas pu être calculé."
             }
+        },
+        "payment": {
+            "failed": "Le traitement du paiement a échoué.",
+            "notReady": "Réservation non initialisée"
         }
     },
     "weather": {
@@ -238,8 +248,42 @@
         "ctaDescription": "Réservez votre circuit ou navette aéroport en quelques minutes.",
         "ctaButton": "Réserver maintenant"
     },
-  "legal": {
-    "empty": "Cette page n’est pas encore disponible.",
-    "back": "Retour à l’accueil"
-  }
+    "legal": {
+        "empty": "Cette page n’est pas encore disponible.",
+        "back": "Retour à l’accueil"
+    },
+    "maintenance": {
+        "title": "Maintenance en cours",
+        "message": "Le site est en maintenance. Nous serons de retour très bientôt."
+    },
+    "flights": {
+        "title": "Planning des Vols - Aéroport de Majunga (MJN)",
+        "all": "Tous",
+        "departures": "Départs",
+        "arrivals": "Arrivées",
+        "type": "Type",
+        "airline": "Compagnie",
+        "flight": "Vol",
+        "origin": "Origine",
+        "destination": "Destination",
+        "direction": "Direction",
+        "time": "Heure",
+        "status": "Statut",
+        "departure": "Départ",
+        "arrival": "Arrivée",
+        "actual": "Réel :",
+        "none": "Aucun vol programmé pour cette date",
+        "updated": "Dernière mise à jour :",
+        "loadError": "Erreur lors de la récupération des données de vol",
+        "unknownAirline": "Compagnie inconnue",
+        "state": {
+            "scheduled": "Programmé",
+            "delayed": "Retardé",
+            "cancelled": "Annulé",
+            "boarding": "Embarquement",
+            "departed": "Parti",
+            "arrived": "Arrivé",
+            "unknown": "Inconnu"
+        }
+    }
 }
