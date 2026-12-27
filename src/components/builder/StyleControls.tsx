@@ -1,3 +1,4 @@
+import { RotateCcw } from 'lucide-react';
 import { PALETTE } from '../../layout/layout'
 
 export const choice = (on: boolean) =>
@@ -36,6 +37,7 @@ export function ColourField({ label, value, onChange }: {
         />
       </div>
       <button type="button" disabled={!value} onClick={() => onChange(undefined)} className="min-h-11 text-sm font-medium text-ocean-700 underline disabled:text-ink-muted disabled:no-underline">
+        <RotateCcw className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
         {value ? 'Revenir à la couleur d’origine' : 'Couleur d’origine'}
       </button>
     </div>

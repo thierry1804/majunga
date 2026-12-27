@@ -9,7 +9,7 @@ import {
   ApiShuttleSchedule,
   ApiShuttleAvailability
 } from '../../api/madabookingApi'
-import { Plus, Edit, Trash2, Eye, EyeOff, X } from 'lucide-react'
+import { Plus, Edit, Trash2, Eye, EyeOff, X, CalendarDays, Check } from 'lucide-react';
 import ConfirmDelete from './ui/ConfirmDelete'
 import { Empty, ErrorState, Loading, PageHeader } from './ui/Page'
 import Button from '../ui/Button'
@@ -325,7 +325,7 @@ export default function ShuttleManagement() {
           className="admin-field !w-auto"
         />
         {availabilityDate !== getTodayIso() && (
-          <Button variant="ghost" className="min-h-11" onClick={() => setAvailabilityDate(getTodayIso())}>
+          <Button leftIcon={<CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />} variant="ghost" className="min-h-11" onClick={() => setAvailabilityDate(getTodayIso())}>
             Aujourd'hui
           </Button>
         )}
@@ -523,6 +523,7 @@ export default function ShuttleManagement() {
                 onClick={resetForm}
                 className="px-4 py-2 border border-sand-300 rounded-md shadow-sm text-sm font-medium text-ink-muted bg-white hover:bg-sand-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ocean-500"
               >
+                <X className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                 Annuler
               </button>
               <button
@@ -530,6 +531,7 @@ export default function ShuttleManagement() {
                 form="shuttle-form"
                 className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-ocean-600 hover:bg-ocean-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ocean-500"
               >
+                {editingSchedule ? <Check className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" /> : <Plus className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />}
                 {editingSchedule ? 'Mettre à jour' : 'Créer'}
               </button>
             </div>

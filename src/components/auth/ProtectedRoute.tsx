@@ -1,3 +1,4 @@
+import { RotateCw, UserRound } from 'lucide-react';
 import React from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import LoginForm from './LoginForm'
@@ -60,12 +61,14 @@ export default function ProtectedRoute({
               disabled={loading}
               className="px-4 py-2 bg-ocean-600 text-white rounded-md hover:bg-ocean-700 focus:outline-none focus:ring-2 focus:ring-ocean-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
+              <UserRound className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
               {loading ? 'Chargement...' : 'Récupérer mon profil'}
             </button>
             <button
               onClick={() => window.location.reload()}
               className="px-4 py-2 bg-ink-muted text-white rounded-md hover:bg-ink-muted focus:outline-none focus:ring-2 focus:ring-ink-light"
             >
+              <RotateCw className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
               Recharger la page
             </button>
           </div>

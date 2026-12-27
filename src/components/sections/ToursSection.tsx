@@ -1,3 +1,4 @@
+import { RotateCw } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getToursFromSupabase } from '../../api/supabaseService';
@@ -82,7 +83,7 @@ export default function ToursSection() {
         ) : error ? (
           <div className="text-center py-12">
             <p className="text-terracotta-600 mb-4">{t(error)}</p>
-            <Button onClick={() => window.location.reload()}>{t('tours.retry')}</Button>
+            <Button leftIcon={<RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />} onClick={() => window.location.reload()}>{t('tours.retry')}</Button>
           </div>
         ) : tours.length === 0 ? (
           <div className="text-center py-16 border border-dashed border-sand-300 rounded-xl">

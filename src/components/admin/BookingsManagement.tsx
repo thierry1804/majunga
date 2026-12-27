@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { RefreshCw, Search } from 'lucide-react'
+import { CheckCircle2, Clock, List, RefreshCw, Search, XCircle } from 'lucide-react'
 import { BookingStatus, toProcess } from './bookingData'
 import { useAdminBookings } from './useAdminBookings'
 import BookingCard from './BookingCard'
 import BookingSheet from './BookingSheet'
 import { Empty, ErrorState, Loading, PageHeader } from './ui/Page'
+
+const TAB_ICONS = { pending: Clock, confirmed: CheckCircle2, cancelled: XCircle, all: List }
 
 const tabs: { key: BookingStatus | 'all'; label: string }[] = [
   { key: 'pending', label: 'En attente' },
@@ -40,7 +42,9 @@ export default function BookingsManagement() {
         }
       >
         <div className="flex gap-1 pb-2" role="group" aria-label="Filtrer par statut">
-          {tabs.map(({ key, label }) => (
+          {tabs.map(({ key, label }) => {
+            const Icon = TAB_ICONS[key]
+            return (
             <button
               key={key}
               type="button"
@@ -50,9 +54,11 @@ export default function BookingsManagement() {
                 tab === key ? 'bg-ocean-600 text-sand-50' : 'text-ink-muted'
               }`}
             >
+              <Icon className="mx-auto mb-0.5 h-4 w-4 sm:mr-1.5 sm:mb-0 sm:inline sm:align-[-0.15em]" aria-hidden="true" />
               {label} <span className="tabular-nums">{loading ? '' : inTab(key).length}</span>
             </button>
-          ))}
+            )
+          })}
         </div>
       </PageHeader>
 

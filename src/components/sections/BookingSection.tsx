@@ -1,4 +1,4 @@
-import { Check, MessageCircle } from 'lucide-react';
+import { Check, MessageCircle, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import SectionHeader from '../ui/SectionHeader';
@@ -44,6 +44,7 @@ export default function BookingSection() {
                   href={telHref(phone)}
                   className="mt-1 block font-display text-3xl md:text-4xl font-semibold tracking-[-0.01em] text-sand-50 hover:text-white transition-colors"
                 >
+                  <Phone className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                   <Editable k="contact.phone">{phone}</Editable>
                 </a>
                 <a

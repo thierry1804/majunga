@@ -1,3 +1,4 @@
+import { RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react'
 import { FIELDS, LOCALES, Locale, Values, changesFor, resumeDraft } from '../../content/content'
 import { currentValues, isCustomised, originOf, resetField, saveField } from '../../content/contentStore'
@@ -88,6 +89,7 @@ export default function PageSheet({ name, onClose }: { name: string; onClose: ()
                   setVersion(version + 1)
                 }}
               >
+                <RotateCcw className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                 Revenir au texte enregistré
               </button>
             </div>
@@ -112,7 +114,7 @@ export default function PageSheet({ name, onClose }: { name: string; onClose: ()
               Le français a changé, pas {stale.map((l) => LANGUAGES[l]).join(' ni ')}.
             </p>
           )}
-          <Button
+          <Button leftIcon={<Save className="h-4 w-4 shrink-0" aria-hidden="true" />}
             type="button"
             size="lg"
             fullWidth
@@ -123,7 +125,7 @@ export default function PageSheet({ name, onClose }: { name: string; onClose: ()
             Enregistrer
           </Button>
           {isCustomised(name) && (
-            <Button
+            <Button leftIcon={<Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />}
               type="button"
               variant="ghost"
               size="lg"

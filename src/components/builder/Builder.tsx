@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Monitor, Redo2, Smartphone, Type, Undo2 } from 'lucide-react'
+import { Monitor, Redo2, Smartphone, Type, Undo2, ArrowLeft, LogIn, RotateCw, Upload } from 'lucide-react';
 import { getLayoutVersion, replaceDraftContent, saveLayoutDraft } from '../../api/madabookingApi'
 import { LOCALES, parseContent, sameContent } from '../../content/content'
 import { holdDraft, leaveDraft, onFieldSaved, refreshDraft, useDraftInfo, useSiteContent, writeField } from '../../content/contentStore'
@@ -43,11 +43,14 @@ interface Step {
 /** « Modifier le site » sur ordinateur : disposition, textes et photos, en brouillon. */
 export default function Builder() {
   const { i18n } = useTranslation()
+  /** Le brouillon n'est demandé qu'une fois l'écran passé en mode brouillon. */
+  const [held, setHeld] = useState(false)
 
   useEffect(() => {
     // On rend la langue qu'on avait en arrivant
     const initial = i18n.language
     holdDraft()
+    setHeld(true)
     return () => {
       leaveDraft()
       i18n.changeLanguage(initial)
@@ -57,7 +60,7 @@ export default function Builder() {
   return (
     <ToastProvider>
       <div className="admin">
-        <Loader />
+        {held && <Loader />}
       </div>
     </ToastProvider>
   )
@@ -96,8 +99,9 @@ function Loader() {
         <p role="status" className="text-ink">
           {failed ? 'Le serveur ne répond pas.' : 'Chargement du brouillon…'}
         </p>
-        {failed && <Button onClick={reload}>Réessayer</Button>}
+        {failed && <Button leftIcon={<RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />} onClick={reload}>Réessayer</Button>}
         <Link to="/admin" className="text-ocean-700 underline">
+          <ArrowLeft className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
           Retour à l’admin
         </Link>
       </div>
@@ -152,7 +156,6 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
     return () => window.clearTimeout(timer.current)
   }, [sections, save])
 
-  const status = problem ? 'failed' : same(sections, saved) ? 'saved' : 'saving'
 
   // En quittant l'écran, ce que le serveur n'a pas reçu part sans attendre
   const latest = useRef(sections)
@@ -165,12 +168,6 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
     },
     [saver],
   )
-
-  useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => status !== 'saved' && e.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [status])
 
   const change = useCallback((update: (sections: Section[]) => Section[], tag?: string) => {
     // Sur l'état du moment : une photo peut arriver après d'autres gestes
@@ -185,15 +182,26 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
 
   /** Les écritures d'« Annuler » partent une à une, dans l'ordre des clics. */
   const writes = useRef(Promise.resolve())
+  const [pending, setPending] = useState(0)
   const enqueue = (write: () => Promise<unknown>) => {
+    setPending((n) => n + 1)
+    const done = () => setPending((n) => n - 1)
     writes.current = writes.current.then(write).then(
-      () => undefined,
+      () => done(),
       () => {
+        done()
         toast({ tone: 'error', message: 'Texte non enregistré : le serveur ne répond pas.' })
         refreshDraft().catch(() => {})
       },
     )
   }
+
+  const status = problem ? 'failed' : same(sections, saved) && !pending ? 'saved' : 'saving'
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => status !== 'saved' && e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [status])
 
   const [selection, setSelection] = useState<Selection | null>(null)
   const selected = sections.find((s) => s.id === selection?.section)
@@ -242,9 +250,10 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
         const current = (await refreshDraft(), currentContent.current)
         edits = changedTexts(current, wanted).map(({ key }) => ({ key, before: valuesOf(current, key), after: valuesOf(wanted, key) }))
         await replaceDraftContent(wanted)
-        await refreshDraft()
       }
+      // Dès que le serveur a accepté : ce qui est remplacé doit pouvoir s'annuler
       setState((h) => recordTexts(h, edits, { sections: restored }))
+      await refreshDraft().catch(() => {})
       setEpoch((n) => n + 1)
       toast({ message: 'Reprise dans le brouillon. Publiez pour la mettre en ligne.' })
     } catch {
@@ -266,6 +275,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
           }}
           className="flex min-h-11 items-center rounded-lg border border-ocean-600 px-3 text-sm font-medium text-ocean-700"
         >
+          <ArrowLeft className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
           Terminer
         </Link>
         <p className="mr-auto pl-2 text-sm font-semibold text-ink">
@@ -322,7 +332,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
           ))}
           <option value="origin">Disposition d’origine</option>
         </select>
-        <Button type="button" disabled={!draftDiffers || uploads > 0} onClick={review}>
+        <Button leftIcon={<Upload className="h-4 w-4 shrink-0" aria-hidden="true" />} type="button" disabled={!draftDiffers || uploads > 0} onClick={review}>
           Publier
         </Button>
       </header>
@@ -333,6 +343,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
           {problem.status === 401 && (
             // Dans un autre onglet : les changements d'ici restent à l'écran
             <a href="/admin" target="_blank" rel="noreferrer" className="flex min-h-11 items-center font-semibold text-ocean-700 underline">
+              <LogIn className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
               Se reconnecter
             </a>
           )}
@@ -341,6 +352,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
             onClick={problem.status === 409 ? onReload : () => save(sections).catch(() => {})}
             className="min-h-11 font-semibold text-ocean-700 underline"
           >
+            <RotateCw className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
             {problem.status === 409 ? 'Recharger le brouillon' : 'Réessayer'}
           </button>
         </div>
@@ -348,7 +360,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
 
       <div className="flex min-h-0 flex-1">
         {/* Sur un petit écran, les réglages prennent la place de la liste */}
-        <aside className={`w-80 shrink-0 overflow-y-auto border-r border-sand-300 bg-sand-50 p-3 ${selected ? 'hidden xl:block' : ''}`}>
+        <aside className={`w-[22rem] shrink-0 overflow-y-auto border-r border-sand-300 bg-sand-50 p-3 ${selected ? 'hidden xl:block' : ''}`}>
           <h2 className="mb-2 text-sm font-semibold text-ink-muted">Sections, de haut en bas</h2>
           <fieldset disabled={publishing} className="min-w-0">
             <SectionList

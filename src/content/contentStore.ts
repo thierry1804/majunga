@@ -9,7 +9,7 @@ import en from '../i18n/locales/en/translation.json'
 import it from '../i18n/locales/it/translation.json'
 import { LayoutVersion, deleteDraftContent, getLayoutDraft, getSiteContent, putDraftContent } from '../api/madabookingApi'
 import { Section, parseLayout } from '../layout/layout'
-import { valuesOf, withValues } from './draft'
+import { Touched, valuesOf, withValues } from './draft'
 import { FIELDS, LOCALES, Locale, SHARED_DEFAULTS, SiteContent, Values, lookup, mergeBundle, parseContent, sameContent } from './content'
 
 const defaults = { fr, en, it }
@@ -68,6 +68,8 @@ export interface DraftInfo {
 }
 
 let drafting = false
+/** Change à chaque entrée ou sortie : une réponse arrivée trop tard est ignorée. */
+let session = 0
 let info: DraftInfo | null = null
 
 /** Affiche des textes de brouillon reçus du constructeur (aperçu). */
@@ -80,13 +82,14 @@ export function showDraft(next: SiteContent) {
 /** L'écran va travailler sur le brouillon : les textes en ligne ne doivent plus le recouvrir. */
 export function holdDraft() {
   drafting = true
+  session++
 }
 
 /** Relit le brouillon. Lève une erreur si le serveur ne répond pas : on ne saisit pas sur une version périmée. */
 export async function refreshDraft(): Promise<DraftInfo> {
-  drafting = true
+  const asked = session
   const data = await getLayoutDraft()
-  info = {
+  const next: DraftInfo = {
     layout: parseLayout(data.layout),
     published: { layout: parseLayout(data.published.layout), content: parseContent(data.published.content) },
     revision: data.revision,
@@ -94,14 +97,18 @@ export async function refreshDraft(): Promise<DraftInfo> {
     versions: data.versions,
   }
   // L'écran a pu être quitté pendant la demande
-  if (drafting) showDraft(parseContent(data.content))
-  listeners.forEach((listener) => listener())
-  return info
+  if (drafting && asked === session) {
+    info = next
+    showDraft(parseContent(data.content))
+    listeners.forEach((listener) => listener())
+  }
+  return next
 }
 
 /** Rend au site ses textes en ligne. */
 export function leaveDraft() {
   drafting = false
+  session++
   info = null
   applyCached()
   refreshSiteContent().catch(() => {})
@@ -153,7 +160,7 @@ export const isCustomised = (key: string) => Object.values(content).some((texts)
 /** Reporte à l'écran ce que le serveur garde pour ce champ. */
 const replaceField = (key: string, values: Values) => apply(withValues(content, key, values))
 
-type Saved = (key: string, before: Values, after: Values) => void
+type Saved = (key: string, before: Touched, after: Touched) => void
 const savedListeners = new Set<Saved>()
 
 /** Prévenu de chaque champ enregistré depuis une saisie : « Annuler » en a besoin. */
@@ -166,20 +173,31 @@ export function onFieldSaved(listener: Saved) {
 
 /** Écrit dans le brouillon, sans prévenir : sert aussi à annuler et rétablir. */
 export async function writeField(key: string, changes: Partial<Record<Locale | '*', string | null>>) {
-  if (Object.keys(changes).length) replaceField(key, await putDraftContent(key, changes))
+  if (!Object.keys(changes).length) return
+  const asked = session
+  const values = await putDraftContent(key, changes)
+  // Écran quitté entre-temps : le site doit rester sur ses textes en ligne
+  if (asked === session) replaceField(key, values)
 }
 
-const announce = (key: string, before: Values) => savedListeners.forEach((listener) => listener(key, before, valuesOf(content, key)))
+/** Seules les langues envoyées : la réponse peut contenir ce qu'un collègue vient de saisir. */
+function announce(key: string, slots: string[], before: Values) {
+  const only = (values: Values): Touched => Object.fromEntries(slots.map((slot) => [slot, values[slot as Locale] ?? null]))
+  const after = valuesOf(content, key)
+  savedListeners.forEach((listener) => listener(key, only(before), only(after)))
+}
 
 export async function saveField(key: string, changes: Partial<Record<Locale | '*', string | null>>) {
   const before = valuesOf(content, key)
   await writeField(key, changes)
-  announce(key, before)
+  announce(key, Object.keys(changes), before)
 }
 
 export async function resetField(key: string) {
   const before = valuesOf(content, key)
+  const asked = session
   await deleteDraftContent(key)
+  if (asked !== session) return
   replaceField(key, {})
-  announce(key, before)
+  announce(key, Object.keys(before), before)
 }

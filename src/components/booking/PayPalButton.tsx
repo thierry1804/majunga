@@ -1,3 +1,4 @@
+import { CreditCard } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect, useCallback } from 'react';
 import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
@@ -45,6 +46,7 @@ function MockPayPalButton({
         isDisabled ? 'bg-sand-300 cursor-not-allowed' : loading ? 'bg-ocean-500 cursor-wait' : 'bg-[#0070BA] hover:bg-[#003087]'
       }`}
     >
+      <CreditCard className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
       {loading ? 'Traitement...' : (
         <>
           <span className="mr-2">Payer {amount} {currency} avec</span>

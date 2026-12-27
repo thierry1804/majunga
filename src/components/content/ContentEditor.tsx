@@ -1,3 +1,4 @@
+import { ArrowLeft, MousePointerClick, Pencil, Type, Upload } from 'lucide-react';
 import { MouseEvent, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -41,9 +42,14 @@ function Editor() {
   }, [i18n])
 
   // Dès l'entrée, pour ne pas montrer une page périmée
+  const [unreachable, setUnreachable] = useState(false)
+  const load = () => {
+    setUnreachable(false)
+    refreshDraft().catch(() => setUnreachable(true))
+  }
   useEffect(() => {
     holdDraft()
-    refreshDraft().catch(() => {})
+    load()
     return leaveDraft
   }, [])
 
@@ -82,22 +88,31 @@ function Editor() {
         <div className="fixed inset-x-0 bottom-0 z-[55] space-y-1 border-t border-sand-300 bg-white px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-elevated">
           <div className="flex items-center gap-2">
             <p className="min-w-0 flex-1 text-sm font-semibold leading-tight text-ink">
-              <span role="status">{!draft ? 'Chargement…' : changed ? 'Non publié' : 'Identique au site'}</span>
-              <span className="block text-xs font-normal text-ink-muted">{browsing ? 'Rien n’est envoyé' : 'Touchez un texte'}</span>
+              <span role="status">{draft ? (changed ? 'Non publié' : 'Identique au site') : unreachable ? 'Non chargé' : 'Chargement…'}</span>
+              {unreachable && !draft ? (
+                <button type="button" onClick={load} className="block text-xs font-semibold text-ocean-700 underline">
+                  Réessayer
+                </button>
+              ) : (
+                <span className="block text-xs font-normal text-ink-muted">{browsing ? 'Rien n’est envoyé' : 'Touchez un texte'}</span>
+              )}
             </p>
             <Link to="/admin" className="flex min-h-11 items-center rounded-lg border border-ocean-600 px-3 text-sm font-medium text-ocean-700">
+              <ArrowLeft className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
               Terminer
             </Link>
-            <Button type="button" disabled={!changed} onClick={() => setPublishing(true)}>
+            <Button leftIcon={<Upload className="h-4 w-4 shrink-0" aria-hidden="true" />} type="button" disabled={!changed} onClick={() => setPublishing(true)}>
               Publier
             </Button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-1">
             <div className="flex" role="group" aria-label="Ce que fait un toucher">
               <button type="button" aria-pressed={!browsing} onClick={() => setBrowsing(false)} className={tab(!browsing)}>
+                <Pencil className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                 Modifier
               </button>
               <button type="button" aria-pressed={browsing} onClick={() => setBrowsing(true)} className={tab(browsing)}>
+                <MousePointerClick className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                 Naviguer
               </button>
             </div>
@@ -115,6 +130,7 @@ function Editor() {
               ))}
             </div>
             <button type="button" onClick={() => pick()} className="min-h-11 text-sm font-semibold text-ocean-700 underline underline-offset-4">
+              <Type className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
               Tous les textes
             </button>
           </div>

@@ -788,8 +788,12 @@ export async function publishLayout(revision: number, stamp: number): Promise<vo
   await handleResponse<unknown>(response);
 }
 
-export async function discardDraft(): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/layout/discard`, { method: 'POST', headers: getHeaders(true) });
+export async function discardDraft(revision: number, stamp: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/layout/discard`, {
+    method: 'POST',
+    headers: getHeaders(true),
+    body: JSON.stringify({ revision, stamp }),
+  });
   await handleResponse<unknown>(response);
 }
 

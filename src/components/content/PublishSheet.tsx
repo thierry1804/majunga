@@ -1,3 +1,4 @@
+import { RotateCw, Trash2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { discardDraft, publishLayout } from '../../api/madabookingApi'
@@ -5,6 +6,7 @@ import fr from '../../i18n/locales/fr/translation.json'
 import { FIELDS, fieldFor, lookup, unmark } from '../../content/content'
 import { DraftInfo, refreshDraft, useSiteContent } from '../../content/contentStore'
 import { changedTexts } from '../../content/draft'
+import { startLayout } from '../../layout/layoutStore'
 import { Section, toData } from '../../layout/layout'
 import Sheet from '../admin/ui/Sheet'
 import { useToast } from '../admin/ui/Toast'
@@ -17,7 +19,6 @@ export const sameLayout = (a: Section[], b: Section[]) => JSON.stringify(toData(
 interface Props {
   /** Révision de la disposition affichée à l'écran (ordinateur) : une autre veut dire qu'un collègue est passé. */
   shownRevision?: () => number
-  onPublished?: () => void
   onDiscarded?: () => void
   /** Recharger l'écran pour voir la disposition d'un collègue. */
   onReload?: () => void
@@ -25,7 +26,7 @@ interface Props {
 }
 
 /** Ce qui va changer pour les visiteurs, avant de publier ou d'abandonner. */
-export default function PublishSheet({ shownRevision, onPublished, onDiscarded, onReload, onClose }: Props) {
+export default function PublishSheet({ shownRevision, onDiscarded, onReload, onClose }: Props) {
   const toast = useToast()
   const { i18n } = useTranslation()
   const content = useSiteContent()
@@ -66,7 +67,8 @@ export default function PublishSheet({ shownRevision, onPublished, onDiscarded, 
       close()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Non enregistré. Réessayez.')
-      // Ce qui a changé entre-temps s'affiche
+      // Ce qui a changé entre-temps s'affiche, et se confirme à nouveau
+      setDiscarding(false)
       await load()
     } finally {
       setBusy(false)
@@ -77,11 +79,12 @@ export default function PublishSheet({ shownRevision, onPublished, onDiscarded, 
     await publishLayout(draft!.revision, draft!.stamp)
     toast({ message: 'Publié : les visiteurs voient ces changements' })
     await refreshDraft().catch(() => {})
-    onPublished?.()
+    // Le site de cet onglet suit, sans rechargement
+    startLayout()
   }
 
   const discard = async () => {
-    await discardDraft()
+    await discardDraft(draft!.revision, draft!.stamp)
     toast({ message: 'Brouillon abandonné' })
     await refreshDraft().catch(() => {})
     onDiscarded?.()
@@ -100,7 +103,7 @@ export default function PublishSheet({ shownRevision, onPublished, onDiscarded, 
           {elsewhere && (
             <div role="alert" className="rounded-lg bg-terracotta-50 p-3 text-sm text-ink">
               La disposition a été modifiée ailleurs. Rechargez-la avant de publier.
-              <Button type="button" variant="ghost" fullWidth onClick={onReload}>
+              <Button leftIcon={<RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />} type="button" variant="ghost" fullWidth onClick={onReload}>
                 Recharger le brouillon
               </Button>
             </div>
@@ -118,10 +121,10 @@ export default function PublishSheet({ shownRevision, onPublished, onDiscarded, 
                   </li>
                 ))}
               </ul>
-              <Button type="button" size="lg" fullWidth isLoading={busy && !discarding} disabled={busy || elsewhere} onClick={() => run(publish, close)}>
+              <Button leftIcon={<Upload className="h-4 w-4 shrink-0" aria-hidden="true" />} type="button" size="lg" fullWidth isLoading={busy && !discarding} disabled={busy || elsewhere} onClick={() => run(publish, close)}>
                 Publier
               </Button>
-              <Button
+              <Button leftIcon={<Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 type="button"
                 variant="ghost"
                 size="lg"

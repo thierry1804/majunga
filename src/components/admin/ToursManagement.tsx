@@ -10,7 +10,7 @@ import {
   deleteImage,
   getImageUrl
 } from '../../api/madabookingApi'
-import { Plus, Edit, Trash2, Eye, EyeOff, Search, X, Image as ImageIcon, Upload } from 'lucide-react'
+import { Plus, Edit, Trash2, Eye, EyeOff, Search, X, Image as ImageIcon, Upload, Check } from 'lucide-react';
 import ConfirmDelete from './ui/ConfirmDelete'
 import { Empty, ErrorState, Loading, PageHeader } from './ui/Page'
 import { useToast } from './ui/Toast'
@@ -753,6 +753,7 @@ export default function ToursManagement() {
                 onClick={resetForm}
                 className="px-4 py-2 border border-sand-300 rounded-md shadow-sm text-sm font-medium text-ink-muted bg-white hover:bg-sand-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ocean-500"
               >
+                <X className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                 Annuler
               </button>
               <button
@@ -761,6 +762,7 @@ export default function ToursManagement() {
                 disabled={uploading}
                 className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-ocean-600 hover:bg-ocean-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ocean-500 disabled:opacity-50 disabled:cursor-not-allowed"
               >
+                {editingTour ? <Check className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" /> : <Plus className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />}
                 {uploading ? 'Enregistrement...' : (editingTour ? 'Mettre à jour' : 'Créer')}
               </button>
             </div>

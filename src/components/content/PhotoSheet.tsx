@@ -1,5 +1,5 @@
 import { ChangeEvent, useState } from 'react'
-import { ImagePlus } from 'lucide-react'
+import { ImagePlus, RotateCcw } from 'lucide-react';
 import { FIELDS, photoProblem } from '../../content/content'
 import { isCustomised, resetField, saveField } from '../../content/contentStore'
 import { preparePhoto } from '../../content/preparePhoto'
@@ -78,7 +78,7 @@ export default function PhotoSheet({ name, onClose }: { name: string; onClose: (
             <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => replace(e, close)} />
           </label>
           {isCustomised(name) && (
-            <Button
+            <Button leftIcon={<RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />}
               variant="ghost"
               size="lg"
               fullWidth

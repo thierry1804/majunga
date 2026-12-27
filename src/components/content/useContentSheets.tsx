@@ -1,3 +1,4 @@
+import { RotateCw } from 'lucide-react';
 import { ReactNode, Suspense, lazy, useState } from 'react'
 import { FIELDS } from '../../content/content'
 import { refreshDraft } from '../../content/contentStore'
@@ -18,7 +19,7 @@ function ReloadNotice({ onClose }: { name: string; onClose: () => void }) {
   return (
     <Sheet title="Éditeur indisponible" onClose={onClose}>
       {() => (
-        <Button type="button" size="lg" fullWidth onClick={() => window.location.reload()}>
+        <Button leftIcon={<RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />} type="button" size="lg" fullWidth onClick={() => window.location.reload()}>
           Recharger la page
         </Button>
       )}

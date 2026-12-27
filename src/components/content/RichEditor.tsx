@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { Bold, Italic, Link2, List, ListOrdered } from 'lucide-react'
+import { Bold, Italic, Link2, List, ListOrdered, Check } from 'lucide-react';
 import { safeLink } from '../../content/content'
 
 /** Titres, gras, italique, listes et liens : ce que le serveur conserve. */
@@ -125,6 +125,7 @@ export default function RichEditor({
           </label>
           {refused && <p role="alert" className="text-sm text-terracotta-600">Adresse non reconnue : un site, un e-mail ou un numéro « tel: ».</p>}
           <button type="button" onClick={applyLink} className="min-h-11 rounded-lg border border-ocean-600 px-4 text-sm font-medium text-ocean-700">
+            <Check className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
             Appliquer le lien
           </button>
         </div>

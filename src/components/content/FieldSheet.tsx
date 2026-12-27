@@ -1,3 +1,4 @@
+import { RotateCcw, Save } from 'lucide-react';
 import { FormEvent, useState } from 'react'
 import { Locale, Values, changesFor, fieldFor, lostPlaceholders, staleLocales } from '../../content/content'
 import { currentValues, isCustomised, originOf, resetField, saveField } from '../../content/contentStore'
@@ -78,11 +79,11 @@ export default function FieldSheet({ name, onClose }: { name: string; onClose: (
               liront encore l’ancien texte.
             </p>
           )}
-          <Button type="submit" size="lg" fullWidth isLoading={saving}>
+          <Button leftIcon={<Save className="h-4 w-4 shrink-0" aria-hidden="true" />} type="submit" size="lg" fullWidth isLoading={saving}>
             Enregistrer
           </Button>
           {isCustomised(name) && (
-            <Button variant="ghost" size="lg" fullWidth type="button" disabled={saving} onClick={() => run(() => resetField(name), close, 'Texte d’origine remis dans le brouillon')}>
+            <Button leftIcon={<RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />} variant="ghost" size="lg" fullWidth type="button" disabled={saving} onClick={() => run(() => resetField(name), close, 'Texte d’origine remis dans le brouillon')}>
               Remettre le texte d’origine
             </Button>
           )}

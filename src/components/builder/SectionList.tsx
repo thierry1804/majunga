@@ -2,6 +2,7 @@ import { DndContext, DragEndEvent, KeyboardSensor, PointerSensor, closestCenter,
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical } from 'lucide-react'
+import { sectionIcon } from '../layout/sectionIcons'
 import { Section, SectionId, canHide, isFree, labelOf, move, toggle } from '../../layout/layout'
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 
 function Item({ section, index, sections, onChange, onShow, selected }: Props & { section: Section; index: number }) {
   const label = labelOf(section)
+  const Icon = sectionIcon(section.id)
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: section.id })
 
   return (
@@ -37,8 +39,10 @@ function Item({ section, index, sections, onChange, onShow, selected }: Props & 
         type="button"
         onClick={() => onShow(section.id)}
         aria-current={selected === section.id || undefined}
-        className="min-h-11 min-w-0 flex-1 break-words text-left text-sm font-medium text-ink"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 break-words text-left text-sm font-medium text-ink"
       >
+        <Icon className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+        <span className="min-w-0">
         <span className={section.hidden ? 'text-ink-muted line-through' : ''}>{label}</span>
         {(section.hidden || section.style?.hide || isFree(section)) && (
           <span className="block text-xs font-normal text-ink-muted">
@@ -49,6 +53,7 @@ function Item({ section, index, sections, onChange, onShow, selected }: Props & 
                 : isFree(section) && `Section libre · ${section.columns.length} col.`}
           </span>
         )}
+        </span>
       </button>
       <button type="button" className="admin-icon-button disabled:opacity-30" disabled={index === 0} onClick={() => onChange(move(sections, index, index - 1))} aria-label={`Monter ${label}`}>
         <ArrowUp className="h-4 w-4" aria-hidden="true" />

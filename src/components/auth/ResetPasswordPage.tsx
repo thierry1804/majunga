@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CheckCircle2, Lock } from 'lucide-react'
+import { CheckCircle2, Lock, KeyRound } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext'
 import Button from '../ui/Button'
 import AuthLayout from './AuthLayout'
@@ -101,7 +101,7 @@ export default function ResetPasswordPage() {
             />
           </div>
 
-          <Button type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
+          <Button leftIcon={<KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />} type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
             Mettre à jour le mot de passe
           </Button>
         </form>
