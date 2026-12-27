@@ -1,6 +1,7 @@
 /** Mise en page de l'accueil : règles, sans React ni réseau. */
 
 import type { Element, FreeSection } from './elements'
+import { Style, hideClass, parseStyle, withStyle } from './style'
 import { isFilled, parseColumns } from './elements'
 
 export type BlockId = 'hero' | 'trust' | 'about' | 'tours' | 'shuttle' | 'booking'
@@ -9,12 +10,14 @@ export type SectionId = BlockId | (string & {})
 export interface Block {
   id: BlockId
   hidden: boolean
+  style?: Style
 }
 export type Section = Block | FreeSection
 
 export const isFree = (section: Section): section is FreeSection => 'columns' in section
 
 type Colour = 'dark' | 'sand' | 'white' | 'sandLight'
+const HEX: Record<Colour, string> = { dark: '#062626', sand: '#faf7f2', white: '#ffffff', sandLight: '#f5ede0' }
 
 /** Miroir de `LayoutRules.php` côté serveur. */
 export const SECTIONS: Record<BlockId, { label: string; colour: Colour; anchor?: string }> = {
@@ -32,7 +35,30 @@ export const canHide = (id: SectionId) => id !== 'booking'
 const isBlock = (id: string): id is BlockId => Object.prototype.hasOwnProperty.call(SECTIONS, id)
 
 export const anchorOf = (id: SectionId) => (isBlock(id) ? SECTIONS[id].anchor : undefined)
-const colourOf = (id: SectionId): Colour => (isBlock(id) ? SECTIONS[id].colour : 'white')
+/** La couleur visible d'une section ; une image de fond n'en a pas. */
+const colourOf = (s: Section) => (s.style?.image ? 'image' : (s.style?.bg?.toLowerCase() ?? HEX[isBlock(s.id) ? SECTIONS[s.id].colour : 'white']))
+
+const styleTarget = (id: string) => (id === 'hero' || id === 'booking' ? id : 'block')
+
+/** La classe des liens et boutons qui mènent à une section masquée sur un appareil. */
+export const hideClassFor = (sections: Section[], link: string) => hideClass(sections.find((s) => `#${anchorOf(s.id)}` === link)?.style)
+
+/** Sur quels appareils la section ne montre rien : son réglage, ou des boutons qui y sont tous retirés. */
+export function sectionClass(section: Section, sections: Section[]) {
+  const own = hideClass(section.style)
+  if (!isFree(section)) return own
+  const content = section.columns.flat().filter((e) => e.type !== 'spacer' && isFilled(e))
+  const emptied = (device: string) => content.length > 0 && content.every((e) => e.type === 'button' && hideClassFor(sections, e.link) === device)
+  return ['max-md:hidden', 'md:hidden'].filter((device) => own === device || emptied(device)).join(' ')
+}
+
+/** Règle une section ou un élément d'une section libre. */
+export const restyle = (sections: Section[], id: string, patch: Style): Section[] =>
+  sections.map((s): Section => {
+    if (s.id === id) return withStyle(s, patch)
+    if (!isFree(s)) return s
+    return { ...s, columns: s.columns.map((column) => column.map((e) => (e.id === id ? withStyle(e, patch) : e))) }
+  })
 
 /** Nom montré dans le constructeur. */
 export function labelOf(section: Section): string {
@@ -49,14 +75,16 @@ export function parseLayout(data: unknown): Section[] {
   if (layout?.format !== 1 || !Array.isArray(layout.sections)) return DEFAULT_SECTIONS
 
   const found: Section[] = []
-  for (const entry of layout.sections as { id?: unknown; hidden?: unknown; type?: unknown; columns?: unknown }[]) {
+  for (const entry of layout.sections as { id?: unknown; hidden?: unknown; type?: unknown; columns?: unknown; style?: unknown }[]) {
     const id = entry?.id
     if (typeof id !== 'string' || found.some((s) => s.id === id)) continue
     if (entry.type === 'free') {
       const columns = parseColumns(entry.columns)
-      if (/^s[a-z0-9]{8}$/.test(id) && columns) found.push({ id, type: 'free', hidden: entry.hidden === true, columns })
+      const style = parseStyle(entry.style, 'free')
+      if (/^s[a-z0-9]{8}$/.test(id) && columns) found.push({ id, type: 'free', hidden: entry.hidden === true, columns, ...(style && { style }) })
     } else if (isBlock(id)) {
-      found.push({ id, hidden: canHide(id) && entry.hidden === true })
+      const style = parseStyle(entry.style, styleTarget(id))
+      found.push({ id, hidden: canHide(id) && entry.hidden === true, ...(style && { style }) })
     }
   }
   // Une section absente reprend sa place après celle qui la précède d'origine
@@ -83,12 +111,12 @@ export const toggle = (sections: Section[], id: SectionId): Section[] =>
 export type DividerTone = 'hero-to-sand' | 'sand-to-white' | 'white-to-sand' | 'sand-to-sand-light' | 'sand-light-to-white'
 
 /** Chaque vague est dessinée pour deux couleurs précises : ailleurs, pas de vague. */
-const DIVIDERS: Partial<Record<`${Colour}>${Colour}`, DividerTone>> = {
-  'dark>sand': 'hero-to-sand',
-  'sand>white': 'sand-to-white',
-  'white>sand': 'white-to-sand',
-  'white>sandLight': 'sand-to-sand-light',
-  'sandLight>white': 'sand-light-to-white',
+const DIVIDERS: Record<string, DividerTone> = {
+  [`${HEX.dark}>${HEX.sand}`]: 'hero-to-sand',
+  [`${HEX.sand}>${HEX.white}`]: 'sand-to-white',
+  [`${HEX.white}>${HEX.sand}`]: 'white-to-sand',
+  [`${HEX.white}>${HEX.sandLight}`]: 'sand-to-sand-light',
+  [`${HEX.sandLight}>${HEX.white}`]: 'sand-light-to-white',
 }
 
 /** Les sections affichées, chacune avec la vague qui la précède le cas échéant. */
@@ -97,7 +125,11 @@ export function withDividers(sections: Section[]) {
   return shown.map((section, index) => ({
     id: section.id,
     section,
-    divider: index ? DIVIDERS[`${colourOf(shown[index - 1].id)}>${colourOf(section.id)}`] : undefined,
+    // Sur un appareil où une voisine manque, la vague ne raccorderait rien
+    divider:
+      index && !section.style?.hide && !shown[index - 1].style?.hide
+        ? DIVIDERS[`${colourOf(shown[index - 1])}>${colourOf(section)}`]
+        : undefined,
   }))
 }
 
@@ -112,7 +144,10 @@ export function onScreen(sections: Section[]): Section[] {
   })
 }
 
-export const heroFirst = (sections: Section[]) => onScreen(sections)[0]?.id === 'hero'
+export const heroFirst = (sections: Section[]) => {
+  const [first] = onScreen(sections)
+  return first?.id === 'hero' && !first.style?.hide
+}
 
 /** Annuler / Rétablir. */
 export interface History<T> {
@@ -164,3 +199,4 @@ export function createSaver<T>(start: number, send: (value: T, revision: number)
 }
 
 export * from './elements'
+export * from './style'

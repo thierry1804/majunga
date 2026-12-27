@@ -53,7 +53,7 @@ export default function Preview() {
     >
       {/* Comme sur un téléphone : la barre de défilement ne prend pas de largeur */}
       <style>{'html{scrollbar-width:none}'}</style>
-      {selected && /^[se][a-z0-9]{8}$/.test(selected) && (
+      {selected && /^([se][a-z0-9]{8}|hero|trust|about|tours|shuttle|booking)$/.test(selected) && (
         <style>{`[data-el="${selected}"],[data-section="${selected}"]{outline:3px solid #0f5e5e;outline-offset:4px}`}</style>
       )}
       <Landing sections={sections} />

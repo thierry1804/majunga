@@ -8,7 +8,7 @@ import HeroEntrance from '../motion/HeroEntrance';
 import { EditablePhoto } from '../../content/Editable';
 import NextDepartures from './NextDepartures';
 import { useSections } from '../../layout/layoutStore';
-import { heroFirst } from '../../layout/layout';
+import { heroFirst, hideClassFor } from '../../layout/layout';
 import { useHeroScrollFade } from '../../hooks/useHeroScrollFade';
 
 export default function HeroSection() {
@@ -76,6 +76,7 @@ export default function HeroSection() {
                 <Button
                   size="lg"
                   variant="secondary"
+                className={hideClassFor(sections, '#tours')}
                   onClick={() =>
                     document.querySelector('#tours')?.scrollIntoView({ behavior: 'smooth' })
                   }
@@ -87,7 +88,7 @@ export default function HeroSection() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="border-sand-50/50 text-sand-50 hover:bg-sand-50/10 hover:border-sand-50/70 bg-ocean-900/20"
+                  className={`${hideClassFor(sections, '#shuttle')} border-sand-50/50 text-sand-50 hover:bg-sand-50/10 hover:border-sand-50/70 bg-ocean-900/20`}
                   onClick={() =>
                     document.querySelector('#shuttle')?.scrollIntoView({ behavior: 'smooth' })
                   }
@@ -98,12 +99,16 @@ export default function HeroSection() {
             </div>
           </HeroEntrance>
           </div>
-          {shown('shuttle') && <NextDepartures />}
+          {shown('shuttle') && (
+            <div className={`contents ${hideClassFor(sections, '#shuttle')}`}>
+              <NextDepartures />
+            </div>
+          )}
         </div>
       </Container>
 
       {shown('about') && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 hidden md:flex flex-col items-center gap-1.5">
+        <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 z-10 hidden md:flex flex-col items-center gap-1.5 ${hideClassFor(sections, '#about')}`}>
           <span className="text-[10px] uppercase tracking-[0.18em] text-sand-100/40">
             {t('hero.scrollDown')}
           </span>
