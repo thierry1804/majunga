@@ -4,7 +4,12 @@ export const choice = (on: boolean) =>
   `min-h-11 flex-1 rounded-lg border px-2 text-sm font-semibold ${on ? 'border-ocean-600 bg-ocean-600 text-sand-50' : 'border-sand-300 bg-white text-ink'}`
 
 /** Couleurs du site d'abord, puis couleur libre. */
-export function ColourField({ label, value, onChange }: { label: string; value?: string; onChange: (value?: string) => void }) {
+export function ColourField({ label, value, onChange }: {
+  label: string
+  value?: string
+  /** `dragging` : couleur libre en cours de choix, à annuler d'un seul coup. */
+  onChange: (value?: string, dragging?: boolean) => void
+}) {
   return (
     <div role="group" aria-label={label}>
       <p className="field-label mb-1">{label}</p>
@@ -26,7 +31,7 @@ export function ColourField({ label, value, onChange }: { label: string; value?:
           aria-label={`${label} : autre couleur`}
           title="Autre couleur"
           value={value ?? '#ffffff'}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(e.target.value, true)}
           className="h-11 w-11 cursor-pointer rounded-lg border border-sand-300 bg-white p-1"
         />
       </div>

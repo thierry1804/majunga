@@ -101,6 +101,14 @@ eq('vagues : suivent le fond choisi', tones(styled('tours', { bg: '#f5ede0' })),
 eq('pas de vague près d\'une section masquée sur un appareil', tones(styled('tours', { hide: 'phone' })), ['hero-to-sand>trust', 'sand-light-to-white>booking'])
 eq('accueil masqué sur un appareil : menu opaque', c.heroFirst(styled('hero', { hide: 'phone' })), false)
 
+// Lisibilité sur une image, boutons, bandes vides
+eq('sur une image : texte comparé au voile', [c.lowContrast('#2a2520', c.underVeil('#ffffff')), c.lowContrast('#ffffff', c.underVeil('#ffffff')), c.lowContrast('#c45c3e', c.underVeil('#c45c3e'))], [true, false, true])
+eq('bouton fondu dans le fond', [c.tooClose('#145555', '#145555'), c.tooClose('#145555', '#ffffff')], [true, false])
+const onlyTours = { ...free, columns: [[el(1, 'button', { label: { fr: 'a' }, link: '#tours' }), el(2, 'spacer', { size: 'm' })]] }
+eq('section réduite à un bouton vers une section masquée sur téléphone : masquée avec elle', c.sectionClass(onlyTours, styled('tours', { hide: 'phone' })), 'max-md:hidden')
+eq('avec un autre contenu : elle reste', c.sectionClass({ ...free, columns: [[onlyTours.columns[0][0], el(3, 'divider')]] }, styled('tours', { hide: 'phone' })), '')
+eq('son propre réglage s\'ajoute', c.sectionClass({ ...onlyTours, style: { hide: 'desktop' } }, styled('tours', { hide: 'phone' })), 'max-md:hidden md:hidden')
+
 const { readFileSync, existsSync } = await import('node:fs')
 const php = '../majunga-bo/src/Content/LayoutRules.php'
 if (existsSync(php)) {

@@ -43,6 +43,15 @@ const styleTarget = (id: string) => (id === 'hero' || id === 'booking' ? id : 'b
 /** La classe des liens et boutons qui mènent à une section masquée sur un appareil. */
 export const hideClassFor = (sections: Section[], link: string) => hideClass(sections.find((s) => `#${anchorOf(s.id)}` === link)?.style)
 
+/** Sur quels appareils la section ne montre rien : son réglage, ou des boutons qui y sont tous retirés. */
+export function sectionClass(section: Section, sections: Section[]) {
+  const own = hideClass(section.style)
+  if (!isFree(section)) return own
+  const content = section.columns.flat().filter((e) => e.type !== 'spacer' && isFilled(e))
+  const emptied = (device: string) => content.length > 0 && content.every((e) => e.type === 'button' && hideClassFor(sections, e.link) === device)
+  return ['max-md:hidden', 'md:hidden'].filter((device) => own === device || emptied(device)).join(' ')
+}
+
 /** Règle une section ou un élément d'une section libre. */
 export const restyle = (sections: Section[], id: string, patch: Style): Section[] =>
   sections.map((s): Section => {

@@ -26,6 +26,8 @@ import {
   labelOf,
   lowContrast,
   restyle,
+  tooClose,
+  underVeil,
   duplicate,
   duplicateElement,
   isLink,
@@ -257,13 +259,16 @@ function Appearance({ section, onChange, onUpload }: Props) {
   const style = section.style ?? {}
   const set = (patch: Style, tag?: string) => onChange((s) => restyle(s, section.id, patch), tag && `${section.id}-${tag}`)
   const text = style.color ?? (style.image ? '#ffffff' : INK)
-  const unreadable = !style.image && !!(style.bg || style.color) && lowContrast(text, style.bg ?? '#ffffff')
+  // Les blocs du site écrivent aussi en encre claire : c'est elle qu'on vérifie
+  const unreadable = isFree(section)
+    ? !!(style.bg || style.color || style.image) && lowContrast(text, style.image ? underVeil(text) : (style.bg ?? '#ffffff'))
+    : !!style.bg && lowContrast('#5c5349', style.bg)
 
   return (
     <div className="space-y-4 border-t border-sand-300 pt-3">
       <h3 className="text-sm font-semibold text-ink-muted">Apparence</h3>
-      {has('bg') && <ColourField label="Couleur de fond" value={style.bg} onChange={(bg) => set({ bg }, 'bg')} />}
-      {has('color') && <ColourField label="Couleur du texte" value={style.color} onChange={(color) => set({ color }, 'color')} />}
+      {has('bg') && <ColourField label="Couleur de fond" value={style.bg} onChange={(bg, dragging) => set({ bg }, dragging ? 'bg' : undefined)} />}
+      {has('color') && <ColourField label="Couleur du texte" value={style.color} onChange={(color, dragging) => set({ color }, dragging ? 'color' : undefined)} />}
       {unreadable && <Warning>{isFree(section) ? 'Le texte se lit mal sur ce fond.' : 'Les textes de ce bloc restent foncés : ils se lisent mal sur ce fond.'}</Warning>}
       {has('image') && (
         <div>
@@ -301,8 +306,12 @@ function ElementAppearance({ element, section, onChange }: Props & { element: El
   const has = (key: keyof Style) => allowed.keys.includes(key)
   const style = element.style ?? {}
   const set = (patch: Style, tag?: string) => onChange((s) => restyle(s, element.id, patch), tag && `${element.id}-${tag}`)
-  const background = section.style?.bg ?? '#ffffff'
-  const unreadable = element.type !== 'button' && !!style.color && !section.style?.image && lowContrast(style.color, background)
+  const sectionText = section.style?.color ?? (section.style?.image ? '#ffffff' : INK)
+  const background = section.style?.image ? underVeil(sectionText) : (section.style?.bg ?? '#ffffff')
+  const written = element.type === 'title' || element.type === 'text'
+  const unreadable = written && !!(style.color || section.style?.image) && lowContrast(style.color ?? sectionText, background)
+  // Sur une image, le fond sous le bouton varie : on ne juge pas
+  const blends = element.type === 'button' && !section.style?.image && tooClose(style.color ?? '#145555', background)
   const sizes: [Style['size'], string][] =
     element.type === 'text'
       ? [['s', 'Petit'], [undefined, 'Normal'], ['l', 'Grand']]
@@ -314,9 +323,14 @@ function ElementAppearance({ element, section, onChange }: Props & { element: El
     <div className="space-y-4 border-t border-sand-300 pt-3">
       <h3 className="text-sm font-semibold text-ink-muted">Apparence</h3>
       {has('color') && (
-        <ColourField label={element.type === 'button' ? 'Couleur du bouton' : 'Couleur du texte'} value={style.color} onChange={(color) => set({ color }, 'color')} />
+        <ColourField
+          label={element.type === 'button' ? 'Couleur du bouton' : 'Couleur du texte'}
+          value={style.color}
+          onChange={(color, dragging) => set({ color }, dragging ? 'color' : undefined)}
+        />
       )}
       {unreadable && <Warning>Le texte se lit mal sur ce fond.</Warning>}
+      {blends && <Warning>Le bouton se distingue mal du fond.</Warning>}
       {has('font') && (
         <Steps label="Police" value={style.font} options={[[undefined, 'D’origine'], ['display', 'Fraunces'], ['sans', 'DM Sans']]} onChange={(font) => set({ font })} />
       )}
@@ -543,7 +557,7 @@ export default function Inspector(props: Props) {
         {element ? (
           <ElementSettings key={element.id} {...props} element={element} />
         ) : isFree(section) ? (
-          <SectionSettings {...props} section={section} />
+          <SectionSettings key={section.id} {...props} section={section} />
         ) : (
           <Appearance {...props} />
         )}

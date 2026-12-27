@@ -362,6 +362,12 @@
 [data-space='l'] { --section-space: 8rem; }
 [data-space='xl'] { --section-space: 11rem; }
 
+/* Sur téléphone, les grandes marges mangeraient l’écran */
+@media (max-width: 767px) {
+  [data-space='l'] { --section-space: 5rem; }
+  [data-space='xl'] { --section-space: 7rem; }
+}
+
 /* La bande d’arguments porte sa marge à l’intérieur */
 [data-section='trust'][data-space] > section > div {
   padding-top: 0;

@@ -18,10 +18,9 @@ interface ContentProps {
   locale: string
   /** Couleur de texte de la section, s'il y en a une. */
   colour?: string
-  hideClass: (link: string) => string
 }
 
-function Content({ element, locale, colour, hideClass }: ContentProps) {
+function Content({ element, locale, colour }: ContentProps) {
   const style = element.style
   const own = style?.color ?? colour
   const align = style?.align ? ALIGN[style.align] : ''
@@ -42,7 +41,7 @@ function Content({ element, locale, colour, hideClass }: ContentProps) {
       const html = textIn(element.html, locale)
       if (!html) return null
       const size = style?.size === 's' ? 'text-sm' : style?.size === 'l' ? 'text-lg md:text-xl' : ''
-      const font = style?.font === 'display' ? '[&_*]:!font-display !font-display' : ''
+      const font = style?.font === 'display' ? '[&_*]:!font-display !font-display' : style?.font === 'sans' ? '[&_*]:!font-sans !font-sans' : ''
       return (
         <div
           className={`legal-prose ${align} ${size} ${font} ${own ? 'recoloured' : ''}`}
@@ -67,7 +66,7 @@ function Content({ element, locale, colour, hideClass }: ContentProps) {
             href={element.link}
             {...(outside && { target: '_blank', rel: 'noopener noreferrer' })}
             style={colours}
-            className={`${hideClass(element.link)} inline-flex min-h-11 items-center justify-center rounded-lg font-medium ${
+            className={`inline-flex min-h-11 items-center justify-center rounded-lg font-medium ${
               style?.size === 'l' ? 'px-8 py-4 text-lg' : 'px-6 py-3'
             } ${colours ? 'hover:opacity-90' : 'bg-ocean-600 text-sand-50 hover:bg-ocean-700'}`}
           >
@@ -112,10 +111,14 @@ export default function FreeSection({ section, editing, hideClass }: Props) {
                 <p className="rounded-lg border border-dashed border-sand-300 p-6 text-center text-sm text-ink-muted">Colonne vide</p>
               )}
               {column.map((element) => {
-                const content = <Content element={element} locale={locale} colour={colour} hideClass={hideClass} />
-                if (!editing) return <div key={element.id} className="empty:hidden">{content}</div>
+                const content = <Content element={element} locale={locale} colour={colour} />
+                // Un bouton retiré sur un appareil ne doit pas y laisser son espace
+                if (!editing) {
+                  const gone = element.type === 'button' ? hideClass(element.link) : ''
+                  return <div key={element.id} className={`empty:hidden ${gone}`}>{content}</div>
+                }
                 return (
-                  <div key={element.id} data-el={element.id} className="cursor-pointer">
+                  <div key={element.id} data-el={element.id} className={`cursor-pointer ${element.type === 'button' ? hideClass(element.link) : ''}`}>
                     {isFilled(element) ? (
                       content
                     ) : (

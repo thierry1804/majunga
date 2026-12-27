@@ -91,3 +91,12 @@ export const textOn = (background: string) => (ratio('#ffffff', background) >= r
 
 /** Voile posé sur une image de fond : sombre sous un texte clair, clair sous un texte foncé. */
 export const veil = (text: string) => (luminance(text) > 0.4 ? 'rgba(6, 38, 38, 0.6)' : 'rgba(255, 255, 255, 0.72)')
+
+/** La couleur vue sous le texte : le voile posé sur une image de gris moyen. */
+export function underVeil(text: string) {
+  const [r, g, b, alpha] = veil(text).match(/[\d.]+/g)!.map(Number)
+  return '#' + [r, g, b].map((c) => Math.round(c * alpha + 128 * (1 - alpha)).toString(16).padStart(2, '0')).join('')
+}
+
+/** Un bouton de cette couleur ne se détache pas du fond. */
+export const tooClose = (button: string, background: string) => ratio(button, background) < 3

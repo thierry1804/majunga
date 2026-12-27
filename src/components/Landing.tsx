@@ -11,7 +11,7 @@ import ShuttleSection from './sections/ShuttleSection';
 import BookingSection from './sections/BookingSection';
 import Footer from './layout/Footer';
 import { BookingSelectionProvider } from '../contexts/BookingSelectionContext';
-import { BlockId, Section, heroFirst, hideClass, hideClassFor, isFree, onScreen, withDividers } from '../layout/layout';
+import { BlockId, Section, heroFirst, hideClassFor, isFree, sectionClass, onScreen, withDividers } from '../layout/layout';
 import FreeSection from './sections/FreeSection';
 import { LayoutContext, usePublishedSections } from '../layout/layoutStore';
 
@@ -49,7 +49,7 @@ export default function Landing({ sections }: { sections?: Section[] }) {
                   data-space={section.style?.space}
                   data-bg={section.style?.bg ? '' : undefined}
                   style={section.style?.bg ? ({ '--section-bg': section.style.bg } as CSSProperties) : undefined}
-                  className={hideClass(section.style) || undefined}
+                  className={sectionClass(section, layout) || undefined}
                 >
                   {isFree(section) ? <FreeSection section={section} editing={editing} hideClass={(link) => hideClassFor(layout, link)} /> : BLOCKS[section.id]}
                 </div>
