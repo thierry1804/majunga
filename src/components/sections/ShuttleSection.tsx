@@ -81,7 +81,7 @@ export default function ShuttleSection() {
         setSchedules(schedulesData);
         setError(null);
       } catch (err) {
-        setError(t('shuttle.loadingError'));
+        setError('shuttle.loadingError');
         console.error('Error fetching schedules:', err);
       } finally {
         setLoading(false);
@@ -89,7 +89,7 @@ export default function ShuttleSection() {
     };
 
     loadSchedules();
-  }, [t]);
+  }, []);
 
   // Une navette ne doit jamais disparaître : on classe par direction explicite, puis par le nom
   // des lieux (sans accents, FR/EN/IT), et si on ne peut pas trancher elle reste visible dans les deux onglets.
@@ -208,7 +208,7 @@ export default function ShuttleSection() {
                 ))}
               </div>
             ) : error ? (
-              <p className="text-terracotta-600 text-sm">{error}</p>
+              <p className="text-terracotta-600 text-sm">{t(error)}</p>
             ) : filteredSchedules.length === 0 ? (
               <p className="text-ink-muted text-sm">{t('shuttle.schedule.noSchedules')}</p>
             ) : (

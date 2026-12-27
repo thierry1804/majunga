@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react'
-import { FIELDS, Locale, Values, overridesFor, staleLocales } from '../../content/content'
-import { currentValues, isCustomised, originOf, saveField } from '../../content/contentStore'
+import { FIELDS, Locale, Values, changesFor, staleLocales } from '../../content/content'
+import { currentValues, isCustomised, originOf, resetField, saveField } from '../../content/contentStore'
 import Button from '../ui/Button'
 import Sheet from '../admin/ui/Sheet'
 import { useToast } from '../admin/ui/Toast'
@@ -11,16 +11,17 @@ export default function FieldSheet({ name, onClose }: { name: string; onClose: (
   const field = FIELDS[name]
   const toast = useToast()
   const origin = originOf(name)
-  const [values, setValues] = useState<Values>(() => currentValues(name))
+  const [before] = useState<Values>(() => currentValues(name))
+  const [values, setValues] = useState<Values>(before)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const stale = field.shared ? [] : staleLocales(values, origin)
 
-  const save = async (next: Values, close: () => void, done: string) => {
+  const run = async (action: () => Promise<void>, close: () => void, done: string) => {
     setError('')
     setSaving(true)
     try {
-      await saveField(name, next)
+      await action()
       toast({ message: done })
       close()
     } catch (err) {
@@ -32,7 +33,7 @@ export default function FieldSheet({ name, onClose }: { name: string; onClose: (
 
   const submit = (e: FormEvent, close: () => void) => {
     e.preventDefault()
-    save(overridesFor(values, origin), close, 'Enregistré, visible sur le site')
+    run(() => saveField(name, changesFor(values, before, origin)), close, 'Enregistré, visible sur le site')
   }
 
   return (
@@ -73,7 +74,7 @@ export default function FieldSheet({ name, onClose }: { name: string; onClose: (
             Enregistrer
           </Button>
           {isCustomised(name) && (
-            <Button variant="ghost" size="lg" fullWidth type="button" disabled={saving} onClick={() => save({}, close, 'Texte d’origine remis')}>
+            <Button variant="ghost" size="lg" fullWidth type="button" disabled={saving} onClick={() => run(() => resetField(name), close, 'Texte d’origine remis')}>
               Remettre le texte d’origine
             </Button>
           )}

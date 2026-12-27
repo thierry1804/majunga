@@ -1,11 +1,14 @@
 import { Calendar, Globe, MapPin, Shield } from 'lucide-react';
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import RevealOnScroll from '../motion/RevealOnScroll';
-import Editable from '../../content/Editable';
+import Editable, { EditContext } from '../../content/Editable';
 
 export default function TrustBar() {
   const { t } = useTranslation();
+  // Sur téléphone les précisions sont masquées : on les montre pour pouvoir les modifier
+  const editing = !!useContext(EditContext);
 
   const text = (k: string) => <Editable k={k}>{t(k)}</Editable>;
 
@@ -28,7 +31,7 @@ export default function TrustBar() {
                 </div>
                 <div className="min-w-0">
                   <p className="font-medium text-ink text-sm leading-snug">{text(key)}</p>
-                  <p className="text-xs text-ink-muted mt-0.5 leading-relaxed hidden sm:block">
+                  <p className={`text-xs text-ink-muted mt-0.5 leading-relaxed ${editing ? '' : 'hidden sm:block'}`}>
                     {text(`${key}Detail`)}
                   </p>
                 </div>

@@ -5,7 +5,7 @@ import fr from '../i18n/locales/fr/translation.json'
 import en from '../i18n/locales/en/translation.json'
 import it from '../i18n/locales/it/translation.json'
 import { deleteSiteContent, getSiteContent, putSiteContent } from '../api/madabookingApi'
-import { FIELDS, LOCALES, Locale, SHARED_DEFAULTS, SiteContent, Values, lookup, mergeBundle, parseContent } from './content'
+import { FIELDS, LOCALES, Locale, SHARED_DEFAULTS, SiteContent, Values, lookup, mergeBundle, parseContent, sameContent } from './content'
 
 const defaults = { fr, en, it }
 const CACHE_KEY = 'mb.content'
@@ -14,6 +14,8 @@ let content: SiteContent = {}
 const listeners = new Set<() => void>()
 
 function apply(next: SiteContent) {
+  // Rien de neuf : inutile de redessiner tout le site
+  if (sameContent(content, next)) return
   content = next
   for (const locale of LOCALES) {
     i18n.addResourceBundle(locale, 'translation', mergeBundle(defaults[locale], next[locale]), false, true)
@@ -26,13 +28,9 @@ function apply(next: SiteContent) {
   }
 }
 
-export async function loadSiteContent() {
-  try {
-    apply(parseContent(await getSiteContent()))
-  } catch (error) {
-    // Serveur muet : on garde la dernière version connue, sinon les textes d'origine
-    console.warn('Contenu du site non chargé:', error)
-  }
+/** Lève une erreur si le serveur ne répond pas : l'éditeur ne doit pas saisir sur une version périmée. */
+export async function refreshSiteContent() {
+  apply(parseContent(await getSiteContent()))
 }
 
 export function startSiteContent() {
@@ -42,7 +40,8 @@ export function startSiteContent() {
   } catch {
     /* cache illisible : ignoré */
   }
-  loadSiteContent()
+  // Serveur muet : on garde la dernière version connue, sinon les textes d'origine
+  refreshSiteContent().catch((error) => console.warn('Contenu du site non chargé:', error))
 }
 
 export function useSiteContent() {
@@ -77,11 +76,8 @@ export function currentValues(key: string): Values {
 
 export const isCustomised = (key: string) => Object.values(content).some((texts) => texts?.[key] !== undefined)
 
-/** Enregistre puis met l'écran à jour ; `values` vide : retour à l'origine. */
-export async function saveField(key: string, values: Values) {
-  if (Object.keys(values).length) await putSiteContent(key, values)
-  else await deleteSiteContent(key)
-
+/** Reporte à l'écran ce que le serveur garde pour ce champ. */
+function replaceField(key: string, values: Values) {
   const next: SiteContent = {}
   for (const locale of [...LOCALES, '*' as const]) {
     const texts = { ...content[locale] }
@@ -91,4 +87,13 @@ export async function saveField(key: string, values: Values) {
     next[locale] = texts
   }
   apply(next)
+}
+
+export async function saveField(key: string, changes: Partial<Record<Locale | '*', string | null>>) {
+  if (Object.keys(changes).length) replaceField(key, await putSiteContent(key, changes))
+}
+
+export async function resetField(key: string) {
+  await deleteSiteContent(key)
+  replaceField(key, {})
 }

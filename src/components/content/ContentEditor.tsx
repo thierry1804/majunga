@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { EditContext } from '../../content/Editable'
 import { LOCALES } from '../../content/content'
-import { ToastProvider } from '../admin/ui/Toast'
+import { ToastProvider, useToast } from '../admin/ui/Toast'
+import { refreshSiteContent } from '../../content/contentStore'
 import Landing from '../Landing'
 import FieldSheet from './FieldSheet'
 
@@ -19,7 +20,16 @@ function freeze(e: MouseEvent) {
 
 /** « Modifier le site » : la page publique, avec ses textes à toucher. */
 export default function ContentEditor() {
+  return (
+    <ToastProvider raised>
+      <Editor />
+    </ToastProvider>
+  )
+}
+
+function Editor() {
   const { i18n } = useTranslation()
+  const toast = useToast()
   const [name, setName] = useState<string | null>(null)
   const current = (i18n.resolvedLanguage ?? 'fr').slice(0, 2)
 
@@ -31,9 +41,24 @@ export default function ContentEditor() {
     }
   }, [i18n])
 
+  /** On relit le serveur avant toute saisie : un collègue a pu passer, ou le premier chargement échouer. */
+  const open = async (key: string) => {
+    try {
+      await refreshSiteContent()
+      setName(key)
+    } catch {
+      toast({ tone: 'error', message: 'Le serveur ne répond pas. Réessayez avant de modifier.' })
+    }
+  }
+
+  // Dès l'entrée, pour ne pas montrer une page périmée
+  useEffect(() => {
+    refreshSiteContent().catch(() => {})
+  }, [])
+
   return (
-    <ToastProvider raised>
-      <EditContext.Provider value={setName}>
+    <>
+      <EditContext.Provider value={open}>
         <div
           className="content-editing pb-20"
           onClickCapture={freeze}
@@ -73,6 +98,6 @@ export default function ContentEditor() {
         </div>
         {name && <FieldSheet key={name} name={name} onClose={() => setName(null)} />}
       </div>
-    </ToastProvider>
+    </>
   )
 }

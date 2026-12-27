@@ -715,13 +715,16 @@ export async function getSiteContent(): Promise<unknown> {
   return handleResponse<unknown>(response);
 }
 
-export async function putSiteContent(key: string, values: Record<string, string>): Promise<void> {
+export async function putSiteContent(
+  key: string,
+  values: Record<string, string | null>,
+): Promise<Record<string, string>> {
   const response = await fetch(`${API_BASE_URL}/content/${key}`, {
     method: 'PUT',
     headers: getHeaders(true),
     body: JSON.stringify({ values }),
   });
-  await handleResponse<unknown>(response);
+  return (await handleResponse<{ values: Record<string, string> }>(response)).values;
 }
 
 export async function deleteSiteContent(key: string): Promise<void> {

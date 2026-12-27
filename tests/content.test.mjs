@@ -18,6 +18,12 @@ eq('rien de changé : rien à garder', c.overridesFor({ ...origin }, origin), {}
 eq('français changé sans les traductions : signalé', c.staleLocales({ fr: 'Venez', en: 'Discover', it: 'Venite' }, origin), ['en'])
 eq('français inchangé : rien à signaler', c.staleLocales({ ...origin }, origin), [])
 
+const before = { fr: 'Découvrez', en: 'Come', it: 'Scopri' }
+eq('seule la langue touchée est envoyée', c.changesFor({ ...before, fr: 'Venez' }, before, origin), { fr: 'Venez' })
+eq('langue vidée ou remise à l\'origine : effacée', c.changesFor({ ...before, en: ' ', fr: 'Découvrez' }, { ...before, fr: 'Venez' }, origin), { fr: null, en: null })
+eq('rien de touché : rien à envoyer', c.changesFor({ ...before }, before, origin), {})
+eq('téléphone avec (0)', c.telHref('+261 (0)32 64 782 91'), 'tel:+261326478291')
+eq('contenu identique reconnu quel que soit l\'ordre', [c.sameContent({ fr: { a: '1', b: '2' } }, { fr: { b: '2', a: '1' }, en: {} }), c.sameContent({}, { fr: { a: '1' } })], [true, false])
 eq('lien téléphone', c.telHref('+261 32 64 782 91'), 'tel:+261326478291')
 eq('lien WhatsApp', c.whatsappHref('+261 32 64 782 91'), 'https://wa.me/261326478291')
 

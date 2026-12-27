@@ -86,13 +86,35 @@ export function overridesFor(values: Values, origin: Values): Values {
   )
 }
 
+/** Ce que la personne a touché depuis l'ouverture ; `null` : revenir à l'origine. */
+export function changesFor(values: Values, before: Values, origin: Values): Partial<Record<Locale | '*', string | null>> {
+  return Object.fromEntries(
+    (Object.keys(origin) as (Locale | '*')[])
+      .filter((locale) => (values[locale] ?? '').trim() !== (before[locale] ?? ''))
+      .map((locale) => {
+        const value = (values[locale] ?? '').trim()
+        return [locale, value && value !== origin[locale] ? value : null]
+      }),
+  )
+}
+
+export function sameContent(a: SiteContent, b: SiteContent): boolean {
+  const flat = (c: SiteContent) =>
+    JSON.stringify(
+      Object.entries(c)
+        .flatMap(([locale, texts]) => Object.entries(texts ?? {}).map(([key, value]) => [locale, key, value]))
+        .sort(),
+    )
+  return flat(a) === flat(b)
+}
+
 /** Langues restées à l'origine alors que le français a changé. */
 export function staleLocales(values: Values, origin: Values): Locale[] {
   if (!values.fr?.trim() || values.fr.trim() === origin.fr) return []
   return (['en', 'it'] as const).filter((locale) => values[locale] === origin[locale])
 }
 
-export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
+export const telHref = (phone: string) => `tel:${phone.replace(/\(0\)|[^\d+]/g, '')}`
 export const whatsappHref = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`
 
 /** Une réponse inattendue du serveur ne doit jamais casser le site. */
