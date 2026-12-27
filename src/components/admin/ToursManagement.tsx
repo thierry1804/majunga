@@ -475,7 +475,7 @@ export default function ToursManagement() {
   if (loading) return <Loading />
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <PageHeader
         title="Circuits"
         action={
