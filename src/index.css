@@ -291,3 +291,51 @@
 .content-editable:focus-visible {
   outline-style: solid;
 }
+
+/* Pages légales : même rendu sur le site et dans l'éditeur */
+.legal-prose {
+  @apply text-ink leading-relaxed;
+  overflow-wrap: anywhere;
+}
+
+.legal-prose h2 {
+  @apply font-display text-2xl font-semibold mt-8 mb-3;
+}
+
+.legal-prose h3 {
+  @apply text-lg font-semibold mt-6 mb-2;
+}
+
+.legal-prose p {
+  @apply mb-4;
+}
+
+.legal-prose ul {
+  @apply list-disc pl-6 mb-4;
+}
+
+.legal-prose ol {
+  @apply list-decimal pl-6 mb-4;
+}
+
+.legal-prose li p {
+  @apply mb-1;
+}
+
+.legal-prose a {
+  @apply text-ocean-700 underline underline-offset-2;
+}
+
+.legal-prose > :first-child {
+  margin-top: 0;
+}
+
+.rich-editor {
+  min-height: 16rem;
+  padding: 0.75rem;
+}
+
+.rich-editor:focus-visible {
+  outline: 2px solid #1a6b6b;
+  outline-offset: -2px;
+}

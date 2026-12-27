@@ -237,5 +237,9 @@
         "ctaTitle": "Prêt à découvrir Majunga ?",
         "ctaDescription": "Réservez votre circuit ou navette aéroport en quelques minutes.",
         "ctaButton": "Réserver maintenant"
-    }
+    },
+  "legal": {
+    "empty": "Cette page n’est pas encore disponible.",
+    "back": "Retour à l’accueil"
+  }
 }

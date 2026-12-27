@@ -12,6 +12,8 @@ export interface Field {
   shared?: boolean
   multiline?: boolean
   input?: 'email' | 'tel'
+  /** Page légale, en texte mis en forme : son adresse sur le site. */
+  page?: '/conditions' | '/confidentialite'
   help?: string
   /** Photo : clé de l'ancien réglage, affiché tant qu'aucune nouvelle photo n'est choisie. */
   photo?: 'hero_image' | 'about_image_main' | 'about_image_secondary'
@@ -49,6 +51,8 @@ export const FIELDS: Record<string, Field> = {
   'contact.email': { label: 'E-mail', shared: true, input: 'email' },
   'contact.whatsapp': { label: 'Numéro WhatsApp', shared: true, input: 'tel', help: 'Avec l’indicatif du pays, par exemple +261 32 00 000 00.' },
   'contact.address': { label: 'Adresse', shared: true },
+  'page.terms': { label: 'Conditions générales', page: '/conditions' },
+  'page.privacy': { label: 'Politique de confidentialité', page: '/confidentialite' },
   'photo.hero': { label: 'Photo d’accueil', shared: true, photo: 'hero_image', help: 'Format paysage, au moins 1920 pixels de large.' },
   'photo.aboutMain': { label: 'Grande photo « À propos »', shared: true, photo: 'about_image_main', help: 'Format portrait ou carré.' },
   'photo.aboutSecondary': { label: 'Petite photo « À propos »', shared: true, photo: 'about_image_secondary' },
@@ -144,6 +148,39 @@ export const mustRedraw = (file: { type: string; size: number }, width: number, 
   file.type === 'image/jpeg' || file.size > 1.5 * 1024 * 1024 || Math.max(width, height) > 2400
 
 export const shortName = (name: string, extension: string) => `${name.replace(/\.\w+$/, '').slice(0, 60)}.${extension}`
+
+/** La page dans la langue du visiteur, sinon en français, sinon dans la langue remplie. */
+export function pickPage(content: SiteContent, key: string, locale: string): string {
+  const order = [locale as Locale, 'fr', 'en', 'it'] as Locale[]
+  return order.map((l) => content[l]?.[key]).find(Boolean) ?? ''
+}
+
+/** L'adresse saisie pour un lien, complétée ; chaîne vide si elle n'est pas acceptable. */
+export function safeLink(input: string): string {
+  const value = input.trim()
+  if (!value || /\s/.test(value)) return ''
+  if (/^(https?|mailto|tel):/i.test(value)) return value
+  if (/^[a-z][\w+.-]*:/i.test(value)) return ''
+  if (/^[^/]+@[^/]+$/.test(value)) return `mailto:${value}`
+  return value.includes('.') ? `https://${value}` : ''
+}
+
+/** Ce qu'on garde d'une langue non enregistrée : le texte, et la version en ligne dont elle partait. */
+export type Draft = Partial<Record<Locale, { text: string; base: string }>>
+
+export function resumeDraft(draft: unknown, online: Values) {
+  const values: Values = { ...online }
+  const conflicts: Locale[] = []
+  let touched = false
+  for (const locale of LOCALES) {
+    const entry = (draft as Draft | null)?.[locale]
+    if (typeof entry?.text !== 'string' || entry.text === (online[locale] ?? '')) continue
+    values[locale] = entry.text
+    touched = true
+    if (entry.base !== (online[locale] ?? '')) conflicts.push(locale)
+  }
+  return { values, conflicts, touched }
+}
 
 export const telHref = (phone: string) => `tel:${phone.replace(/\(0\)|[^\d+]/g, '')}`
 export const whatsappHref = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`
