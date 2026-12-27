@@ -2,12 +2,15 @@ import { Phone, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import Button from '../ui/Button';
-import Editable from '../../content/Editable';
-import { useShared } from '../../content/contentStore';
-import { telHref, whatsappHref } from '../../content/content';
+import { useContext } from 'react';
+import Editable, { EditContext } from '../../content/Editable';
+import { useShared, useSiteContent } from '../../content/contentStore';
+import { FIELDS, pickPage, telHref, whatsappHref } from '../../content/content';
 
 export default function Footer() {
   const { t } = useTranslation();
+  const content = useSiteContent();
+  const editing = !!useContext(EditContext);
   const currentYear = new Date().getFullYear();
   const phone = useShared('contact.phone');
   const email = useShared('contact.email');
@@ -133,12 +136,22 @@ export default function Footer() {
             {t('footer.copyright', { year: currentYear })}
           </p>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <a href="#" className="text-xs text-sand-300/55 hover:text-sand-100 transition-colors">
-              {t('footer.privacy')}
-            </a>
-            <a href="#" className="text-xs text-sand-300/55 hover:text-sand-100 transition-colors">
-              {t('footer.terms')}
-            </a>
+            {[
+              { name: 'page.privacy', label: t('footer.privacy') },
+              { name: 'page.terms', label: t('footer.terms') },
+            ].map(({ name, label }) =>
+              // Le lien ne s'active qu'une fois la page rédigée
+              !editing && pickPage(content, name, 'fr') ? (
+                // Nouvel onglet : la réservation en cours de saisie reste en place
+                <a key={name} href={FIELDS[name].page} target="_blank" rel="noopener" className="text-xs text-sand-300/55 hover:text-sand-100 transition-colors">
+                  {label}
+                </a>
+              ) : (
+                <span key={name} className="text-xs text-sand-300/55">
+                  <Editable k={name}>{label}</Editable>
+                </span>
+              ),
+            )}
           </div>
         </div>
       </Container>

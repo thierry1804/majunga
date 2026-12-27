@@ -40,14 +40,25 @@ eq('grande photo réduite, proportions gardées', [c.fitWithin(4000, 3000, 2400)
 eq('un JPEG est toujours redressé, même petit', c.mustRedraw({ type: 'image/jpeg', size: 1000 }, 800, 600), true)
 eq('une petite image sans rotation reste telle quelle', [c.mustRedraw({ type: 'image/png', size: 1000 }, 800, 600), c.mustRedraw({ type: 'image/png', size: 2e6 }, 800, 600), c.mustRedraw({ type: 'image/webp', size: 1000 }, 3000, 600)], [false, true, true])
 eq('nom de fichier raccourci', [c.shortName('a'.repeat(300) + '.HEIC.jpg', 'jpg').length, c.shortName('plage.png', 'png')], [64, 'plage.png'])
+const pages = { fr: { 'page.terms': '<p>fr</p>' }, en: { 'page.terms': '<p>en</p>' } }
+eq('page dans la langue du visiteur', c.pickPage(pages, 'page.terms', 'en'), '<p>en</p>')
+eq('langue manquante : le français', c.pickPage(pages, 'page.terms', 'it'), '<p>fr</p>')
+eq('page vide : rien, le lien reste inactif', c.pickPage(pages, 'page.privacy', 'fr'), '')
+eq('seule une autre langue remplie', c.pickPage({ it: { 'page.privacy': '<p>it</p>' } }, 'page.privacy', 'fr'), '<p>it</p>')
+eq('adresse de lien acceptée', [c.safeLink('madabooking.mg'), c.safeLink('https://a.mg/x'), c.safeLink('info@madabooking.mg'), c.safeLink('javascript:alert(1)'), c.safeLink('  ')], ['https://madabooking.mg', 'https://a.mg/x', 'mailto:info@madabooking.mg', '', ''])
+const online = { fr: '<p>B</p>', en: '', it: '<p>i</p>' }
+const resumed = c.resumeDraft({ fr: { text: '<p>A</p>', base: '<p>ancien</p>' }, en: { text: '<p>e</p>', base: '' }, it: { text: '<p>i</p>', base: '<p>x</p>' } }, online)
+eq('brouillon repris par-dessus le texte en ligne', resumed.values, { fr: '<p>A</p>', en: '<p>e</p>', it: '<p>i</p>' })
+eq('texte changé par un collègue depuis : signalé', resumed.conflicts, ['fr'])
+eq('brouillon illisible ou ancien : ignoré', c.resumeDraft({ fr: '<p>A</p>' }, online), { values: online, conflicts: [], touched: false })
 eq('chaque champ a un libellé', Object.values(c.FIELDS).filter((f) => !f.label).length, 0)
 const fr = (await import('../src/i18n/locales/fr/translation.json', { with: { type: 'json' } })).default
-eq('chaque texte traduit existe dans les fichiers', Object.entries(c.FIELDS).filter(([k, f]) => !f.shared && typeof c.lookup(fr, k) !== 'string').map(([k]) => k), [])
+eq('chaque texte traduit existe dans les fichiers', Object.entries(c.FIELDS).filter(([k, f]) => !f.shared && !f.page && typeof c.lookup(fr, k) !== 'string').map(([k]) => k), [])
 
 const { readFileSync, existsSync } = await import('node:fs')
 const php = '../majunga-bo/src/Content/ContentKeys.php'
 if (existsSync(php)) {
-  const server = [...readFileSync(php, 'utf8').split('public static function exists')[0].matchAll(/'((?:hero|about|trust|footer|contact|photo)\.[\w.]+)'/g)].map((m) => m[1])
+  const server = [...readFileSync(php, 'utf8').split('public static function exists')[0].matchAll(/'((?:hero|about|trust|footer|contact|photo|page)\.[\w.]+)'/g)].map((m) => m[1])
   eq('mêmes clés que le serveur', Object.keys(c.FIELDS).sort(), server.sort())
 }
 process.exit(fail ? 1 : 0)

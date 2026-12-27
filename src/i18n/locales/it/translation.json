@@ -237,5 +237,9 @@
         "ctaTitle": "Pronto a scoprire Majunga?",
         "ctaDescription": "Prenota il tuo tour o navetta aeroportuale in pochi minuti.",
         "ctaButton": "Prenota ora"
-    }
+    },
+  "legal": {
+    "empty": "Questa pagina non è ancora disponibile.",
+    "back": "Torna alla home"
+  }
 }
