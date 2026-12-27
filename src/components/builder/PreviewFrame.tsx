@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Section, SectionId, toData } from '../../layout/layout'
-import type { ToPreview } from './Preview'
+import type { FromPreview, ToPreview } from './Preview'
 
 /** La page réelle dans un cadre : à sa vraie largeur, puis réduite pour tenir à l'écran. */
-export default function PreviewFrame({ sections, phone, show }: { sections: Section[]; phone: boolean; show: { id: SectionId; at: number } | null }) {
+interface Props {
+  sections: Section[]
+  phone: boolean
+  show: { id: SectionId; at: number } | null
+  selected: string | null
+  onPick: (section: string, element?: string) => void
+}
+
+export default function PreviewFrame({ sections, phone, show, selected, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -16,12 +24,14 @@ export default function PreviewFrame({ sections, phone, show }: { sections: Sect
   }, [])
 
   useEffect(() => {
-    const receive = (event: MessageEvent) => {
-      if (event.source === frame.current?.contentWindow && event.data?.type === 'ready') setReady((n) => n + 1)
+    const receive = (event: MessageEvent<FromPreview>) => {
+      if (event.source !== frame.current?.contentWindow) return
+      if (event.data?.type === 'ready') setReady((n) => n + 1)
+      else if (event.data?.type === 'pick') onPick(event.data.section, event.data.element)
     }
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)
-  }, [])
+  }, [onPick])
 
   const send = (message: ToPreview) => frame.current?.contentWindow?.postMessage(message, window.location.origin)
 
@@ -33,7 +43,12 @@ export default function PreviewFrame({ sections, phone, show }: { sections: Sect
     if (show) send({ type: 'show', id: show.id })
   }, [show])
 
-  const width = phone ? 390 : 1280
+  useEffect(() => {
+    if (ready) send({ type: 'select', id: selected })
+  }, [selected, ready])
+
+  // Largeur de l'écran simulé, plus les 2 px de bordure du cadre
+  const width = (phone ? 390 : 1280) + 2
   const scale = size.width ? Math.min(1, size.width / width) : 1
 
   return (

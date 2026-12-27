@@ -11,10 +11,11 @@ import ShuttleSection from './sections/ShuttleSection';
 import BookingSection from './sections/BookingSection';
 import Footer from './layout/Footer';
 import { BookingSelectionProvider } from '../contexts/BookingSelectionContext';
-import { Section, SectionId, heroFirst, withDividers } from '../layout/layout';
+import { BlockId, Section, heroFirst, isFree, onScreen, withDividers } from '../layout/layout';
+import FreeSection from './sections/FreeSection';
 import { LayoutContext, usePublishedSections } from '../layout/layoutStore';
 
-const BLOCKS: Record<SectionId, ReactElement> = {
+const BLOCKS: Record<BlockId, ReactElement> = {
   hero: <HeroSection />,
   trust: <TrustBar />,
   about: <AboutSection />,
@@ -27,6 +28,8 @@ const BLOCKS: Record<SectionId, ReactElement> = {
 export default function Landing({ sections }: { sections?: Section[] }) {
   const published = usePublishedSections();
   const layout = sections ?? published;
+  // L'aperçu du brouillon montre aussi les sections et éléments à remplir
+  const editing = !!sections;
 
   return (
     <LayoutContext.Provider value={layout}>
@@ -38,10 +41,12 @@ export default function Landing({ sections }: { sections?: Section[] }) {
           <Navbar />
           {/* Sans la grande photo en tête, le menu fixe ne doit rien recouvrir */}
           <main id="main-content" className={heroFirst(layout) ? undefined : 'pt-20'}>
-            {withDividers(layout).map(({ id, divider }) => (
+            {withDividers(editing ? layout : onScreen(layout)).map(({ id, section, divider }) => (
               <Fragment key={id}>
                 {divider && <SectionDivider tone={divider} />}
-                <div data-section={id}>{BLOCKS[id]}</div>
+                <div data-section={id}>
+                  {isFree(section) ? <FreeSection section={section} editing={editing} /> : BLOCKS[section.id]}
+                </div>
               </Fragment>
             ))}
           </main>
