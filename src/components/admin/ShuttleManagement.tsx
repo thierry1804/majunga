@@ -49,6 +49,7 @@ export default function ShuttleManagement() {
   const [availabilityError, setAvailabilityError] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [loadError, setLoadError] = useState('')
+  const [formError, setFormError] = useState('')
   const [toDelete, setToDelete] = useState<ShuttleSchedule | null>(null)
   const [editingSchedule, setEditingSchedule] = useState<ShuttleSchedule | null>(null)
   const [formData, setFormData] = useState({
@@ -129,6 +130,7 @@ export default function ShuttleManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setFormError('')
     
     try {
       const scheduleData: Partial<ApiShuttleSchedule> = {
@@ -153,8 +155,7 @@ export default function ShuttleManagement() {
       resetForm()
     } catch (error) {
       console.error('Erreur lors de la sauvegarde:', error)
-      resetForm()
-      setActionError("L'horaire n'a pas été enregistré. Vérifiez les champs et réessayez.")
+      setFormError("L'horaire n'a pas été enregistré. Vérifiez les champs et réessayez.")
     }
   }
 
@@ -200,6 +201,7 @@ export default function ShuttleManagement() {
   }
 
   const resetForm = () => {
+    setFormError('')
     setFormData({
       departure_time: '',
       arrival_time: '',
@@ -385,6 +387,11 @@ export default function ShuttleManagement() {
             {/* Scrollable content */}
             <div className="overflow-y-auto flex-grow p-6">
               <form id="shuttle-form" onSubmit={handleSubmit} className="space-y-4">
+                {formError && (
+                  <p role="alert" className="rounded-lg bg-terracotta-50 p-3 text-sm text-ink">
+                    {formError}
+                  </p>
+                )}
                 <div>
                   <label className="block text-sm font-medium text-ink-muted">
                     Itinéraire

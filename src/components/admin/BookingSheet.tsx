@@ -2,7 +2,7 @@ import { Mail, MessageCircle, Phone } from 'lucide-react'
 import Sheet from './ui/Sheet'
 import Button from '../ui/Button'
 import { useAuth } from '../../contexts/AuthContext'
-import { AdminBooking, BookingStatus, formatDay, formatPrice, people, whatsappNumber } from './bookingData'
+import { AdminBooking, BookingStatus, createdDay, formatDay, formatPrice, people, whatsappNumber } from './bookingData'
 
 export function StatusBadge({ status }: { status: BookingStatus }) {
   const styles = {
@@ -35,7 +35,7 @@ export default function BookingSheet({ booking, onStatus, onClose }: BookingShee
     ['Prix total', formatPrice(booking.total)],
     ['E-mail', booking.email],
     ['Téléphone', booking.phone],
-    ['Réservé le', formatDay(booking.createdAt.slice(0, 10), true)],
+    ['Réservé le', booking.createdAt && formatDay(createdDay(booking.createdAt), true)],
     ['Paiement', booking.paymentId],
     [booking.serviceType === 'custom_shuttle' ? 'Trajet et demandes' : 'Demandes', booking.requests],
   ].filter(([, value]) => value)

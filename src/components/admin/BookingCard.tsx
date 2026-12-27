@@ -2,6 +2,10 @@ import Button from '../ui/Button'
 import { useAuth } from '../../contexts/AuthContext'
 import { AdminBooking, formatDay, formatPrice, localDay, people } from './bookingData'
 import { StatusBadge } from './BookingSheet'
+import { createTapGuard } from './statusSync'
+
+// Commun à toutes les cartes : après une confirmation, la suivante prend la place sous le doigt
+const acceptTap = createTapGuard(600)
 
 interface BookingCardProps {
   booking: AdminBooking
@@ -35,7 +39,7 @@ export default function BookingCard({ booking, onOpen, onConfirm }: BookingCardP
       </button>
       {pending && canManage && (
         <div className="px-4 pb-4">
-          <Button fullWidth className="min-h-11" onClick={onConfirm} aria-label={`Confirmer la réservation de ${booking.name}`}>
+          <Button fullWidth className="min-h-11" onClick={() => acceptTap() && onConfirm()} aria-label={`Confirmer la réservation de ${booking.name}`}>
             Confirmer
           </Button>
         </div>

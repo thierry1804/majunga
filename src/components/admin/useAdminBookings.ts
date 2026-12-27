@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ApiShuttleSchedule,
   getBookings,
@@ -7,7 +7,10 @@ import {
   patchBooking,
 } from '../../api/madabookingApi'
 import { AdminBooking, BookingStatus, toBookings } from './bookingData'
+import { createStatusSync } from './statusSync'
 import { useToast } from './ui/Toast'
+
+const sync = createStatusSync((id, status) => patchBooking(id, { status }))
 
 export function useAdminBookings() {
   const toast = useToast()
@@ -15,48 +18,54 @@ export function useAdminBookings() {
   const [shuttles, setShuttles] = useState<ApiShuttleSchedule[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  /** Envois en cours par réservation : « Défaire » ne doit pas dépasser la confirmation. */
-  const queue = useRef(new Map<string, Promise<unknown>>())
+  /** Les réservations sont là, mais pas les noms des services ou les horaires. */
+  const [warning, setWarning] = useState<string | null>(null)
+
+  useEffect(
+    () => sync.subscribe((id, status) => setBookings((list) => list.map((b) => (b.id === id ? { ...b, status } : b)))),
+    [],
+  )
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
-    try {
-      const [apiBookings, tours, schedules] = await Promise.all([getBookings(), getTours(), getShuttleSchedules()])
-      setBookings(toBookings(apiBookings, tours, schedules))
-      setShuttles(schedules)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de charger les réservations.')
-    } finally {
-      setLoading(false)
+    setWarning(null)
+    await sync.settled()
+    const mark = sync.mark()
+    const [apiBookings, tours, schedules] = await Promise.allSettled([getBookings(), getTours(), getShuttleSchedules()])
+    if (apiBookings.status === 'rejected') {
+      const reason = apiBookings.reason
+      setError(reason instanceof Error ? reason.message : 'Impossible de charger les réservations.')
+    } else {
+      const tourList = tours.status === 'fulfilled' ? tours.value : null
+      const scheduleList = schedules.status === 'fulfilled' ? schedules.value : null
+      setBookings(sync.since(mark, toBookings(apiBookings.value, tourList, scheduleList)))
+      setShuttles(scheduleList ?? [])
+      if (!tourList || !scheduleList) {
+        setWarning('Certains circuits ou horaires n’ont pas pu être chargés. Actualisez dans un instant.')
+      }
     }
+    setLoading(false)
   }, [])
 
   useEffect(() => {
     load()
   }, [load])
 
-  const apply = (id: string, status: BookingStatus) =>
-    setBookings((list) => list.map((b) => (b.id === id ? { ...b, status } : b)))
-
-  /** L'écran change tout de suite ; si le serveur refuse, l'état précédent revient. */
   const setStatus = (booking: AdminBooking, status: BookingStatus, undoing = false) => {
-    const { id, status: previous } = booking
-    apply(id, status)
-
-    const send = (queue.current.get(id) ?? Promise.resolve()).then(() => patchBooking(id, { status }))
-    queue.current.set(id, send.catch(() => {}))
-    send.catch((err) => {
-      apply(id, previous)
-      toast({ tone: 'error', message: `Non enregistré : ${err instanceof Error ? err.message : 'erreur inconnue'}` })
+    sync.change(booking.id, booking.status, status).catch((err) => {
+      toast({
+        tone: 'error',
+        message: `${booking.name} : non enregistré (${err instanceof Error ? err.message : 'erreur inconnue'})`,
+      })
     })
 
     if (undoing) return
     toast({
-      message: status === 'confirmed' ? 'Réservation confirmée' : 'Réservation annulée',
-      action: { label: 'Défaire', run: () => setStatus({ ...booking, status }, previous, true) },
+      message: `${booking.name} : ${status === 'confirmed' ? 'réservation confirmée' : 'réservation annulée'}`,
+      action: { label: 'Défaire', run: () => setStatus({ ...booking, status }, booking.status, true) },
     })
   }
 
-  return { bookings, shuttles, loading, error, reload: load, setStatus }
+  return { bookings, shuttles, loading, error, warning, reload: load, setStatus }
 }

@@ -14,7 +14,7 @@ const tabs: { key: BookingStatus | 'all'; label: string }[] = [
 ]
 
 export default function BookingsManagement() {
-  const { bookings, loading, error, reload, setStatus } = useAdminBookings()
+  const { bookings, loading, error, warning, reload, setStatus } = useAdminBookings()
   const [tab, setTab] = useState<BookingStatus | 'all'>('pending')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -67,6 +67,8 @@ export default function BookingsManagement() {
           className="admin-field pl-10"
         />
       </label>
+
+      {warning && <p role="alert" className="mb-4 rounded-lg bg-terracotta-50 p-3 text-sm text-ink">{warning}</p>}
 
       {loading ? (
         <Loading />

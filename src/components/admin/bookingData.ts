@@ -28,13 +28,17 @@ const idFromIri = (iri?: string) => iri?.split('/').pop() ?? ''
 
 export const tripLabel = (s: ApiShuttleSchedule) => (s.from && s.to ? `${s.from} → ${s.to}` : s.route)
 
+/** « 06:00:00 » vers « 06:00 ». */
+const hour = (time: string) => time.slice(0, 5)
+
+/** `null` : la liste n'a pas pu être chargée, on ne sait pas si le service existe encore. */
 export function toBookings(
   bookings: ApiBooking[],
-  tours: ApiTour[],
-  shuttles: ApiShuttleSchedule[],
+  tours: ApiTour[] | null,
+  shuttles: ApiShuttleSchedule[] | null,
 ): AdminBooking[] {
-  const tourById = new Map(tours.map((t) => [t.id ?? idFromIri(t['@id']), t]))
-  const shuttleById = new Map(shuttles.map((s) => [s.id ?? idFromIri(s['@id']), s]))
+  const tourById = new Map((tours ?? []).map((t) => [t.id ?? idFromIri(t['@id']), t]))
+  const shuttleById = new Map((shuttles ?? []).map((s) => [s.id ?? idFromIri(s['@id']), s]))
 
   return bookings.map((b) => {
     const serviceType: ServiceType =
@@ -44,9 +48,13 @@ export function toBookings(
     const shuttle = shuttleById.get(shuttleId)
 
     let label = 'Navette sur mesure'
-    if (serviceType === 'tour') label = tourById.get(tourId)?.title ?? 'Circuit supprimé'
+    if (serviceType === 'tour') label = tourById.get(tourId)?.title ?? (tours ? 'Circuit supprimé' : 'Circuit')
     if (serviceType === 'shuttle') {
-      label = shuttle ? `Navette ${tripLabel(shuttle)}, ${shuttle.departureTime}` : 'Navette supprimée'
+      label = shuttle
+        ? `Navette ${tripLabel(shuttle)}, ${hour(shuttle.departureTime)}`
+        : shuttles
+          ? 'Navette supprimée'
+          : 'Navette'
     }
 
     return {
@@ -85,27 +93,32 @@ export function departures(day: string, bookings: AdminBooking[], shuttles: ApiS
     tours.set(b.tourId, tour)
   }
 
+  const rows = shuttles.map((s) => {
+    const id = s.id ?? idFromIri(s['@id'])
+    return {
+      id,
+      active: s.isActive !== false,
+      time: hour(s.departureTime),
+      trip: tripLabel(s),
+      capacity: s.availableSeats ?? 0,
+      reserved: onDay.filter((b) => b.shuttleId === id).reduce((sum, b) => sum + b.participants, 0),
+    }
+  })
+  const known = new Set(rows.map((r) => r.id))
+
   return {
-    shuttles: shuttles
-      .filter((s) => s.isActive !== false)
-      .map((s) => ({
-        id: s.id ?? idFromIri(s['@id']),
-        time: s.departureTime,
-        trip: tripLabel(s),
-        capacity: s.availableSeats ?? 0,
-        reserved: onDay
-          .filter((b) => b.shuttleId === (s.id ?? idFromIri(s['@id'])))
-          .reduce((sum, b) => sum + b.participants, 0),
-      }))
-      .sort((a, b) => a.time.localeCompare(b.time)),
+    // Un horaire masqué du site reste à assurer s'il a des passagers
+    shuttles: rows.filter((r) => r.active || r.reserved > 0).sort((a, b) => a.time.localeCompare(b.time)),
     tours: [...tours.values()],
-    /** Navettes sur mesure du jour : elles n'ont pas d'horaire. */
-    custom: onDay.filter((b) => b.serviceType === 'custom_shuttle'),
+    /** Sans ligne d'horaire : navettes sur mesure et navettes dont l'horaire a disparu. */
+    other: onDay.filter(
+      (b) => b.serviceType === 'custom_shuttle' || (b.serviceType === 'shuttle' && !known.has(b.shuttleId)),
+    ),
   }
 }
 
 export function monthSummary(bookings: AdminBooking[], today: string) {
-  const month = bookings.filter((b) => b.createdAt.slice(0, 7) === today.slice(0, 7))
+  const month = bookings.filter((b) => createdDay(b.createdAt).slice(0, 7) === today.slice(0, 7))
   return {
     count: month.length,
     revenue: month.filter((b) => b.status === 'confirmed').reduce((sum, b) => sum + b.total, 0),
@@ -118,18 +131,25 @@ export function localDay(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** Jour local d'un horodatage de l'API ; vide s'il manque. */
+export function createdDay(createdAt: string): string {
+  const date = new Date(createdAt)
+  return Number.isNaN(date.getTime()) ? '' : localDay(date)
+}
+
 export function addDays(day: string, count: number): string {
   const [y, m, d] = day.split('-').map(Number)
   return localDay(new Date(y, m - 1, d + count))
 }
 
-export function formatDay(day: string, long = false): string {
+export function formatDay(day: string, long = false, today = localDay()): string {
   const [y, m, d] = day.split('-').map(Number)
   if (!y || !m || !d) return 'Date non renseignée'
   return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
     weekday: long ? 'long' : 'short',
     day: 'numeric',
     month: long ? 'long' : 'short',
+    year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
   })
 }
 

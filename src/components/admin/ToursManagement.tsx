@@ -12,7 +12,7 @@ import {
 } from '../../api/madabookingApi'
 import { Plus, Edit, Trash2, Eye, EyeOff, Search, X, Image as ImageIcon, Upload } from 'lucide-react'
 import ConfirmDelete from './ui/ConfirmDelete'
-import { Empty, Loading, PageHeader } from './ui/Page'
+import { Empty, ErrorState, Loading, PageHeader } from './ui/Page'
 import { useToast } from './ui/Toast'
 import Button from '../ui/Button'
 
@@ -55,6 +55,7 @@ export default function ToursManagement() {
   const [images, setImages] = useState<ImageItem[]>([])
   const [uploading, setUploading] = useState(false)
   const [toDelete, setToDelete] = useState<Tour | null>(null)
+  const [loadError, setLoadError] = useState('')
   const toast = useToast()
   const notify = (message: string) => toast({ tone: 'error', message })
 
@@ -77,6 +78,7 @@ export default function ToursManagement() {
   }, [])
 
   const fetchTours = async () => {
+    setLoadError('')
     try {
       const apiTours = await getTours()
       console.log('Tours récupérés depuis l\'API:', apiTours)
@@ -133,6 +135,7 @@ export default function ToursManagement() {
       setTours(convertedTours)
     } catch (error) {
       console.error('Erreur lors du chargement des tours:', error)
+      setLoadError('Impossible de charger les circuits.')
     } finally {
       setLoading(false)
     }
@@ -541,7 +544,11 @@ export default function ToursManagement() {
         ))}
       </ul>
 
-      {filteredTours.length === 0 && <Empty>Aucun circuit trouvé.</Empty>}
+      {loadError ? (
+        <ErrorState message={loadError} onRetry={fetchTours} />
+      ) : (
+        filteredTours.length === 0 && <Empty>Aucun circuit trouvé.</Empty>
+      )}
 
       {toDelete && (
         <ConfirmDelete

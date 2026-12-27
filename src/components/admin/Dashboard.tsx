@@ -19,7 +19,7 @@ import { Empty, ErrorState, Loading, PageHeader } from './ui/Page'
 type Departures = ReturnType<typeof departures>
 
 function DayList({ day, data }: { day: string; data: Departures }) {
-  if (!data.shuttles.length && !data.tours.length && !data.custom.length) {
+  if (!data.shuttles.length && !data.tours.length && !data.other.length) {
     return <Empty>Aucun départ prévu {formatDay(day, true)}.</Empty>
   }
 
@@ -43,9 +43,9 @@ function DayList({ day, data }: { day: string; data: Departures }) {
           </span>
         </li>
       ))}
-      {data.custom.map((b) => (
+      {data.other.map((b) => (
         <li key={b.id} className="px-4 py-3">
-          <span className="block font-medium text-ink">Navette sur mesure</span>
+          <span className="block font-medium text-ink">{b.label}</span>
           <span className="text-sm text-ink-muted">
             {b.name}, {people(b.participants)}
           </span>
@@ -57,7 +57,7 @@ function DayList({ day, data }: { day: string; data: Departures }) {
 
 /** Accueil de l'admin : ce qui attend une réponse, puis ce qui part. */
 export default function Dashboard() {
-  const { bookings, shuttles, loading, error, reload, setStatus } = useAdminBookings()
+  const { bookings, shuttles, loading, error, warning, reload, setStatus } = useAdminBookings()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = bookings.find((b) => b.id === selectedId)
 
@@ -76,6 +76,8 @@ export default function Dashboard() {
           </button>
         }
       />
+
+      {warning && <p role="alert" className="mb-4 rounded-lg bg-terracotta-50 p-3 text-sm text-ink">{warning}</p>}
 
       {loading ? (
         <Loading />

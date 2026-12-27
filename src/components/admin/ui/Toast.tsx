@@ -10,13 +10,13 @@ const ToastContext = createContext<(toast: ToastMessage) => void>(() => {})
 
 export const useToast = () => useContext(ToastContext)
 
-/** Un message à la fois, au-dessus de la barre de navigation, pendant 6 secondes. */
+/** Un message à la fois, au-dessus de la barre de navigation : 6 secondes, ou jusqu'à fermeture pour une erreur. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<(ToastMessage & { key: number }) | null>(null)
   const show = useCallback((next: ToastMessage) => setToast({ ...next, key: Date.now() }), [])
 
   useEffect(() => {
-    if (!toast) return
+    if (!toast || toast.tone === 'error') return
     const timer = window.setTimeout(() => setToast(null), 6000)
     return () => window.clearTimeout(timer)
   }, [toast])
@@ -25,7 +25,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 lg:bottom-6"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 lg:bottom-6"
         role="status"
         aria-live="polite"
       >
@@ -47,6 +47,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 }}
               >
                 {toast.action.label}
+              </button>
+            )}
+            {toast.tone === 'error' && (
+              <button type="button" className="min-h-11 shrink-0 rounded-lg px-3 font-semibold" onClick={() => setToast(null)}>
+                Fermer
               </button>
             )}
           </div>
