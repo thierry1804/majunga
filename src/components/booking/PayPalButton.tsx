@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, useEffect, useCallback } from 'react';
 import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
 
@@ -19,6 +20,7 @@ function MockPayPalButton({
   onError,
   isDisabled = false,
 }: Omit<PayPalButtonProps, 'bookingId'>) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
 
   const handlePayment = () => {
@@ -29,7 +31,7 @@ function MockPayPalButton({
       if (Math.random() > 0.1) {
         onSuccess({ id: `MOCK-PAY-${Date.now()}`, transactionID: `MOCK-${Date.now()}` });
       } else {
-        onError({ message: 'Le traitement du paiement a échoué.' });
+        onError({ message: t('booking.payment.failed') });
       }
     }, 1500);
   };
@@ -62,9 +64,10 @@ export default function PayPalButton({
   onError,
   isDisabled = false,
 }: PayPalButtonProps) {
+  const { t } = useTranslation();
   const handleApprove = useCallback(async (data: { orderID: string }) => {
     if (!bookingId) {
-      onError({ message: 'Réservation non initialisée' });
+      onError({ message: t('booking.payment.notReady') });
       return;
     }
 

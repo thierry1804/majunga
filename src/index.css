@@ -339,3 +339,10 @@
   outline: 2px solid #1a6b6b;
   outline-offset: -2px;
 }
+
+.content-editing [data-t] {
+  cursor: pointer;
+  outline: 1px dashed currentColor;
+  outline-offset: 2px;
+  border-radius: 3px;
+}

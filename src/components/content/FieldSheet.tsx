@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react'
-import { FIELDS, Locale, Values, changesFor, staleLocales } from '../../content/content'
+import { Locale, Values, changesFor, fieldFor, lostPlaceholders, staleLocales } from '../../content/content'
 import { currentValues, isCustomised, originOf, resetField, saveField } from '../../content/contentStore'
 import Button from '../ui/Button'
 import Sheet from '../admin/ui/Sheet'
@@ -8,9 +8,10 @@ import { useToast } from '../admin/ui/Toast'
 const LANGUAGES = { fr: 'Français', en: 'English', it: 'Italiano' }
 
 export default function FieldSheet({ name, onClose }: { name: string; onClose: () => void }) {
-  const field = FIELDS[name]
   const toast = useToast()
   const origin = originOf(name)
+  const field = fieldFor(name, origin.fr ?? '')
+  const variables = lostPlaceholders('', origin.fr ?? '')
   const [before] = useState<Values>(() => currentValues(name))
   const [values, setValues] = useState<Values>(before)
   const [saving, setSaving] = useState(false)
@@ -33,6 +34,10 @@ export default function FieldSheet({ name, onClose }: { name: string; onClose: (
 
   const submit = (e: FormEvent, close: () => void) => {
     e.preventDefault()
+    const lost = (Object.keys(origin) as (Locale | '*')[]).flatMap((l) =>
+      values[l]?.trim() ? lostPlaceholders(values[l]!, origin[l] ?? '') : [],
+    )
+    if (lost.length) return setError(`Gardez ${[...new Set(lost)].join(' et ')} : le site y met la bonne valeur.`)
     run(() => saveField(name, changesFor(values, before, origin)), close, 'Enregistré, visible sur le site')
   }
 
@@ -63,6 +68,9 @@ export default function FieldSheet({ name, onClose }: { name: string; onClose: (
               </label>
             )
           })}
+          {variables.length > 0 && (
+            <p className="text-sm text-ink-muted">Gardez {variables.join(' et ')} : le site y met la bonne valeur.</p>
+          )}
           {field.help && <p className="text-sm text-ink-muted">{field.help}</p>}
           {stale.length > 0 && (
             <p className="rounded-lg bg-sand-100 p-3 text-sm text-ink">

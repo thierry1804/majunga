@@ -160,7 +160,7 @@ export default function BookingForm() {
 
   const validateForm = () => {
     if (!bookingEnabled) {
-      setErrorMessage(t('booking.form.errors.disabled', { defaultValue: 'Les réservations sont temporairement désactivées.' }));
+      setErrorMessage(t('booking.form.errors.disabled'));
       return false;
     }
     if (!formData.name.trim()) {
@@ -180,20 +180,20 @@ export default function BookingForm() {
       return false;
     }
     if (formData.numberOfPeople < 1 || formData.numberOfPeople > maxParticipants) {
-      setErrorMessage(t('booking.form.errors.maxParticipants', { defaultValue: `Maximum ${maxParticipants} participants.` }));
+      setErrorMessage(t('booking.form.errors.maxParticipants', { max: maxParticipants }));
       return false;
     }
     if (formData.service === 'custom-shuttle') {
       if (!formData.customFromLocation || !formData.customToLocation) {
-        setErrorMessage(t('booking.form.errors.customPoints', { defaultValue: 'Sélectionnez le départ et l\'arrivée sur la carte.' }));
+        setErrorMessage(t('booking.form.errors.customPoints'));
         return false;
       }
       if (!formData.customDepartureTime) {
-        setErrorMessage(t('booking.form.errors.customTime', { defaultValue: 'Indiquez l\'heure de départ souhaitée.' }));
+        setErrorMessage(t('booking.form.errors.customTime'));
         return false;
       }
       if (!formData.customPrice) {
-        setErrorMessage(t('booking.form.errors.customPrice', { defaultValue: 'Le prix estimé n\'a pas pu être calculé.' }));
+        setErrorMessage(t('booking.form.errors.customPrice'));
         return false;
       }
       return true;
@@ -250,7 +250,7 @@ export default function BookingForm() {
         });
       } else if (formData.service === 'custom-shuttle') {
         if (!formData.customFromLocation || !formData.customToLocation || !formData.customDepartureTime) {
-          throw new Error(t('booking.form.errors.customPoints', { defaultValue: 'Sélectionnez le départ et l\'arrivée sur la carte.' }));
+          throw new Error(t('booking.form.errors.customPoints'));
         }
         result = await createBooking({
           service_type: 'custom_shuttle',
@@ -386,7 +386,7 @@ export default function BookingForm() {
   if (!bookingEnabled && success === null && !paymentStep) {
     return (
       <p className="text-ink-muted text-sm">
-        {t('booking.form.errors.disabled', { defaultValue: 'Les réservations sont temporairement désactivées.' })}
+        {t('booking.form.errors.disabled')}
       </p>
     );
   }

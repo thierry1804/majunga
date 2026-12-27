@@ -58,6 +58,46 @@ export const FIELDS: Record<string, Field> = {
   'photo.aboutSecondary': { label: 'Petite photo « À propos »', shared: true, photo: 'about_image_secondary' },
 }
 
+/** Les rubriques des fichiers de traduction. Miroir de `NAMESPACES` côté serveur. */
+export const SECTIONS: Record<string, string> = {
+  about: 'À propos',
+  booking: 'Réservation',
+  flights: 'Planning des vols',
+  footer: 'Pied de page',
+  hero: 'Accueil',
+  language: 'Langue',
+  legal: 'Pages légales',
+  maintenance: 'Maintenance',
+  navigation: 'Menu',
+  shuttle: 'Navette',
+  tours: 'Circuits',
+  trust: 'Arguments',
+  weather: 'Météo',
+  welcome: 'Bienvenue',
+}
+
+export const EDITABLE_KEY = new RegExp(`^(?:${Object.keys(SECTIONS).join('|')})(?:\\.\\w+)+$`)
+
+/** Tout texte du site est modifiable ; ceux qui n'ont pas de libellé prennent celui de leur rubrique. */
+export function fieldFor(key: string, french: string): Field {
+  return FIELDS[key] ?? { label: `Texte · ${SECTIONS[key.split('.')[0]] ?? key}`, multiline: french.length > 60 }
+}
+
+/* Repère invisible posé sur les textes en mode édition, pour savoir lequel on touche. */
+const DIGITS = ['\u200B', '\u200C', '\u200D', '\u2060']
+const MARK = /\u2063([\u200B\u200C\u200D\u2060]+)\u2063/g
+
+export const mark = (text: string, index: number) =>
+  `${text}\u2063${[...index.toString(4)].map((d) => DIGITS[Number(d)]).join('')}\u2063`
+export const unmark = (text: string) => text.replace(MARK, '')
+export const readMarks = (text: string) =>
+  [...text.matchAll(MARK)].map((m) => parseInt([...m[1]].map((c) => DIGITS.indexOf(c)).join(''), 4))
+
+/** Les `{{variables}}` que la nouvelle valeur a oubliées. */
+export function lostPlaceholders(value: string, origin: string): string[] {
+  return (origin.match(/\{\{[^}]+\}\}/g) ?? []).filter((name) => !value.includes(name))
+}
+
 /** Valeurs d'origine de ce qui n'est pas dans les fichiers de traduction. */
 export const SHARED_DEFAULTS: Record<string, string> = {
   'about.year': '2015',

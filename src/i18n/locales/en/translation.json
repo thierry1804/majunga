@@ -29,7 +29,8 @@
         "discoverTours": "Browse tours",
         "nextShuttles": "Next shuttles",
         "bookShuttle": "Airport shuttle",
-        "scrollDown": "Scroll down"
+        "scrollDown": "Scroll down",
+        "location": "Mahajanga · Madagascar"
     },
     "about": {
         "title": "About Majunga",
@@ -215,8 +216,17 @@
                 "serviceTour": "Please select a tour.",
                 "serviceShuttle": "Please select a shuttle.",
                 "network": "Network error. Please try again.",
-                "payment": "Payment failed. Please try again."
+                "payment": "Payment failed. Please try again.",
+                "disabled": "Bookings are temporarily disabled.",
+                "maxParticipants": "Maximum {{max}} participants.",
+                "customPoints": "Select the pick-up and drop-off on the map.",
+                "customTime": "Enter your preferred departure time.",
+                "customPrice": "The estimated price could not be calculated."
             }
+        },
+        "payment": {
+            "failed": "Payment processing failed.",
+            "notReady": "Booking not initialised"
         }
     },
     "weather": {
@@ -238,8 +248,42 @@
         "ctaDescription": "Book your tour or airport shuttle in just a few minutes.",
         "ctaButton": "Book now"
     },
-  "legal": {
-    "empty": "This page is not available yet.",
-    "back": "Back to home"
-  }
+    "legal": {
+        "empty": "This page is not available yet.",
+        "back": "Back to home"
+    },
+    "maintenance": {
+        "title": "Maintenance in progress",
+        "message": "The site is under maintenance. We will be back very soon."
+    },
+    "flights": {
+        "title": "Flight schedule - Majunga Airport (MJN)",
+        "all": "All",
+        "departures": "Departures",
+        "arrivals": "Arrivals",
+        "type": "Type",
+        "airline": "Airline",
+        "flight": "Flight",
+        "origin": "Origin",
+        "destination": "Destination",
+        "direction": "Direction",
+        "time": "Time",
+        "status": "Status",
+        "departure": "Departure",
+        "arrival": "Arrival",
+        "actual": "Actual:",
+        "none": "No flight scheduled for this date",
+        "updated": "Last updated:",
+        "loadError": "Could not load flight data",
+        "unknownAirline": "Unknown airline",
+        "state": {
+            "scheduled": "Scheduled",
+            "delayed": "Delayed",
+            "cancelled": "Cancelled",
+            "boarding": "Boarding",
+            "departed": "Departed",
+            "arrived": "Arrived",
+            "unknown": "Unknown"
+        }
+    }
 }

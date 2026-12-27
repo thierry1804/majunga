@@ -55,10 +55,23 @@ eq('chaque champ a un libellé', Object.values(c.FIELDS).filter((f) => !f.label)
 const fr = (await import('../src/i18n/locales/fr/translation.json', { with: { type: 'json' } })).default
 eq('chaque texte traduit existe dans les fichiers', Object.entries(c.FIELDS).filter(([k, f]) => !f.shared && !f.page && typeof c.lookup(fr, k) !== 'string').map(([k]) => k), [])
 
+const marked = c.mark('Circuits', 7) + ' populaires ' + c.mark('', 0)
+eq('le repère est invisible et retrouvé', [c.unmark(marked).length, c.unmark(marked), c.readMarks(marked)], ['Circuits populaires '.length, 'Circuits populaires ', [7, 0]])
+eq('texte sans repère', c.readMarks('Bonjour'), [])
+eq('variable oubliée : signalée', [c.lostPlaceholders('Il reste {{count}} places', '{{count}} seats'), c.lostPlaceholders('Sans variable', '© {{year}} {{name}}')], [[], ['{{year}}', '{{name}}']])
+eq('champ connu', c.fieldFor('hero.title', 'x').label, 'Titre principal')
+eq('texte quelconque : libellé par rubrique', [c.fieldFor('shuttle.features.direct', 'court').label, c.fieldFor('shuttle.x', 'a'.repeat(80)).multiline, c.fieldFor('booking.title', 'a').multiline], ['Texte · Navette', true, false])
+const flat = (node, path = '') => (typeof node === 'string' ? [path] : Object.entries(node).flatMap(([k, v]) => flat(v, path ? `${path}.${k}` : k)))
+const bundle = (await import('../src/i18n/locales/fr/translation.json', { with: { type: 'json' } })).default
+eq('tout texte du site est modifiable', flat(bundle).filter((k) => k.includes('.') && !c.EDITABLE_KEY.test(k)), [])
+eq('un élément de liste se remplace', c.mergeBundle({ a: { items: ['x', 'y'] } }, { 'a.items.1': 'z' }).a.items, ['x', 'z'])
 const { readFileSync, existsSync } = await import('node:fs')
 const php = '../majunga-bo/src/Content/ContentKeys.php'
 if (existsSync(php)) {
-  const server = [...readFileSync(php, 'utf8').split('public static function exists')[0].matchAll(/'((?:hero|about|trust|footer|contact|photo|page)\.[\w.]+)'/g)].map((m) => m[1])
-  eq('mêmes clés que le serveur', Object.keys(c.FIELDS).sort(), server.sort())
+  const source = readFileSync(php, 'utf8')
+  const listed = [...source.split('public static function exists')[0].matchAll(/'((?:about|contact|photo|page)\.\w+)'/g)].map((m) => m[1])
+  eq('mêmes coordonnées, photos et pages que le serveur', Object.keys(c.FIELDS).filter((k) => c.FIELDS[k].shared || c.FIELDS[k].page).sort(), listed.sort())
+  const namespaces = source.match(/NAMESPACES = '([^']+)'/)?.[1].split('|')
+  eq('mêmes rubriques que le serveur', Object.keys(c.SECTIONS).sort(), namespaces?.sort())
 }
 process.exit(fail ? 1 : 0)

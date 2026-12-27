@@ -5,7 +5,7 @@ import Button from '../ui/Button';
 import WeatherWidget from '../WeatherWidget';
 import HeroBackground from '../motion/HeroBackground';
 import HeroEntrance from '../motion/HeroEntrance';
-import Editable, { EditablePhoto } from '../../content/Editable';
+import { EditablePhoto } from '../../content/Editable';
 import NextDepartures from './NextDepartures';
 import { useHeroScrollFade } from '../../hooks/useHeroScrollFade';
 
@@ -41,7 +41,7 @@ export default function HeroSection() {
           <HeroEntrance delay={0}>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-6">
               <p className="section-label text-ocean-200 tracking-[0.16em]">
-                Mahajanga · Madagascar
+                {t('hero.location')}
               </p>
               <span className="hidden sm:inline text-sand-100/30" aria-hidden="true">
                 ·
@@ -52,14 +52,14 @@ export default function HeroSection() {
 
           <HeroEntrance delay={80}>
             <h1 className="heading-display text-sand-50 text-[3.25rem] sm:text-7xl lg:text-[5.5rem] font-semibold leading-[0.98] tracking-[-0.03em] mb-6">
-              <Editable k="hero.title">{t('hero.title')}</Editable>
-              <span className="block italic text-terracotta-400"><Editable k="hero.city">{t('hero.city')}</Editable></span>
+              {t('hero.title')}
+              <span className="block italic text-terracotta-400">{t('hero.city')}</span>
             </h1>
           </HeroEntrance>
 
           <HeroEntrance delay={180}>
             <p className="text-sand-100 text-lg md:text-xl leading-relaxed max-w-xl mb-8">
-              <Editable k="hero.subtitle">{t('hero.subtitle')}</Editable>
+              {t('hero.subtitle')}
             </p>
           </HeroEntrance>
 
@@ -72,7 +72,7 @@ export default function HeroSection() {
                   document.querySelector('#tours')?.scrollIntoView({ behavior: 'smooth' })
                 }
               >
-                <Editable k="hero.discoverTours">{t('hero.discoverTours')}</Editable>
+                {t('hero.discoverTours')}
               </Button>
               <Button
                 size="lg"
@@ -82,7 +82,7 @@ export default function HeroSection() {
                   document.querySelector('#shuttle')?.scrollIntoView({ behavior: 'smooth' })
                 }
               >
-                <Editable k="hero.bookShuttle">{t('hero.bookShuttle')}</Editable>
+                {t('hero.bookShuttle')}
               </Button>
             </div>
           </HeroEntrance>

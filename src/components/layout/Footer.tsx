@@ -16,7 +16,6 @@ export default function Footer() {
   const email = useShared('contact.email');
   const whatsappUrl = whatsappHref(useShared('contact.whatsapp'));
   const address = useShared('contact.address', t('footer.address'));
-  const text = (k: string) => <Editable k={k}>{t(k)}</Editable>;
 
   const quickLinks = [
     { href: '#home', label: t('navigation.home') },
@@ -33,9 +32,9 @@ export default function Footer() {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
               <p className="font-display text-xl md:text-2xl font-semibold text-sand-50 mb-2">
-                {text('footer.ctaTitle')}
+                {t('footer.ctaTitle')}
               </p>
-              <p className="text-sand-200/75 text-sm max-w-md">{text('footer.ctaDescription')}</p>
+              <p className="text-sand-200/75 text-sm max-w-md">{t('footer.ctaDescription')}</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <Button
@@ -44,7 +43,7 @@ export default function Footer() {
                   document.querySelector('#booking')?.scrollIntoView({ behavior: 'smooth' })
                 }
               >
-                {text('footer.ctaButton')}
+                {t('footer.ctaButton')}
               </Button>
               <a
                 href={whatsappUrl}
@@ -67,7 +66,7 @@ export default function Footer() {
               Mada<span className="text-terracotta-400">Booking</span>
             </p>
             <p className="text-sand-200/75 leading-relaxed max-w-sm text-sm mt-3">
-              {text('footer.tagline')}
+              {t('footer.tagline')}
             </p>
           </div>
 
