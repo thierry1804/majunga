@@ -84,6 +84,23 @@ eq('la frappe s\'annule en une fois', c.undo(typed).present, '')
 eq('un autre champ repart', c.undo(c.commit(typed, 'abc', 'autre')).present, 'ab')
 eq('après annulation, la frappe repart', c.undo(c.commit(c.undo(typed), 'z', 'titre')).present, '')
 
+// Réglages de style
+const styled = (id, style, base = c.DEFAULT_SECTIONS) => base.map((s) => (s.id === id ? { ...s, style } : s))
+const about = { bg: '#062626', space: 'xl', hide: 'phone' }
+eq('style d\'un bloc relu', read(styled('about', about))[2].style, about)
+eq('réglages douteux ou interdits écartés', [read(styled('tours', { bg: 'red', space: '9px', css: 'x', color: '#000000' }))[3].style, read(styled('booking', { hide: 'phone' }))[5].style, read(styled('hero', { bg: '#ffffff' }))[0].style], [undefined, undefined, undefined])
+const title = el(1, 'title', { size: 'xl', text: { fr: 'T' }, style: { color: '#c45c3e', font: 'sans', align: 'center', size: 'l' } })
+const readTitle = read([...c.DEFAULT_SECTIONS, { ...free, style: { image: '../x', color: '#ffffff' }, columns: [[title]] }]).at(-1)
+eq('section libre et élément stylés relus', [readTitle.style, readTitle.columns[0][0].size, readTitle.columns[0][0].style], [{ color: '#ffffff' }, 'xl', { color: '#c45c3e', font: 'sans', align: 'center' }])
+eq('régler une section puis revenir à l\'origine', [c.restyle(c.DEFAULT_SECTIONS, 'tours', { bg: '#ffffff' })[3].style, 'style' in c.restyle(styled('tours', { bg: '#ffffff' }), 'tours', { bg: undefined })[3]], [{ bg: '#ffffff' }, false])
+eq('régler un élément', c.restyle(withFree, 'e00000001', { align: 'right' }).at(-1).columns[0][0].style, { align: 'right' })
+eq('contraste', [c.lowContrast('#2a2520', '#ffffff'), c.lowContrast('#2a2520', '#062626'), c.lowContrast('#ffffff', '#062626')], [false, true, false])
+eq('voile selon le texte', [c.veil('#ffffff').startsWith('rgba(6'), c.veil('#2a2520').startsWith('rgba(255')], [true, true])
+eq('classes par appareil', [c.hideClass({ hide: 'phone' }), c.hideClass({ hide: 'desktop' }), c.hideClass(undefined), c.hideClassFor(styled('tours', { hide: 'phone' }), '#tours'), c.hideClassFor(c.DEFAULT_SECTIONS, '#tours')], ['max-md:hidden', 'md:hidden', '', 'max-md:hidden', ''])
+eq('vagues : suivent le fond choisi', tones(styled('tours', { bg: '#f5ede0' })), ['hero-to-sand>trust', 'sand-light-to-white>booking'])
+eq('pas de vague près d\'une section masquée sur un appareil', tones(styled('tours', { hide: 'phone' })), ['hero-to-sand>trust', 'sand-light-to-white>booking'])
+eq('accueil masqué sur un appareil : menu opaque', c.heroFirst(styled('hero', { hide: 'phone' })), false)
+
 const { readFileSync, existsSync } = await import('node:fs')
 const php = '../majunga-bo/src/Content/LayoutRules.php'
 if (existsSync(php)) {

@@ -181,8 +181,8 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
   }, [])
 
   const [selection, setSelection] = useState<Selection | null>(null)
-  const selected = sections.filter(isFree).find((s) => s.id === selection?.section)
-  const element = selected?.columns.flat().find((e) => e.id === selection?.element)
+  const selected = sections.find((s) => s.id === selection?.section)
+  const element = selected && isFree(selected) ? selected.columns.flat().find((e) => e.id === selection?.element) : undefined
   const pick = useCallback((section: string, element?: string) => setSelection({ section, element }), [])
   /** Recharge l'éditeur de texte quand le contenu change sans frappe. */
   const [epoch, setEpoch] = useState(0)
@@ -322,7 +322,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
               onChange={(next) => change(() => next)}
               onShow={(id) => {
                 setShow({ id, at: Date.now() })
-                setSelection(sections.some((s) => s.id === id && isFree(s)) ? { section: id } : null)
+                setSelection({ section: id })
               }}
             />
             <div className="mt-4" role="group" aria-label="Ajouter une section">

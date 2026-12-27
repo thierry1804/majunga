@@ -5,7 +5,7 @@ import LanguageSwitcher from '../LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import Button from '../ui/Button';
-import { anchorOf, heroFirst } from '../../layout/layout';
+import { anchorOf, heroFirst, hideClassFor } from '../../layout/layout';
 import { useSections } from '../../layout/layoutStore';
 
 export default function Navbar() {
@@ -47,7 +47,9 @@ export default function Navbar() {
       let current = 'home';
       let closest = -Infinity;
       for (const id of ['home', 'about', 'tours', 'shuttle', 'booking']) {
-        const top = document.getElementById(id)?.getBoundingClientRect().top;
+        // Une section masquée sur cet appareil n'a pas de position
+        const element = document.getElementById(id);
+        const top = element?.getClientRects().length ? element.getBoundingClientRect().top : undefined;
         if (top !== undefined && top <= 120 && top > closest) {
           current = id;
           closest = top;
@@ -124,7 +126,7 @@ export default function Navbar() {
               <a
                 key={link.href}
                 href={link.href}
-                className={`px-3 py-2 text-sm font-medium transition-colors duration-200 ${navTextClass} ${navHoverClass} ${
+                className={`${hideClassFor(sections, link.href)} px-3 py-2 text-sm font-medium transition-colors duration-200 ${navTextClass} ${navHoverClass} ${
                   activeSection === link.id
                     ? isScrolled
                       ? 'text-ocean-600'
@@ -184,7 +186,7 @@ export default function Navbar() {
                 <a
                   key={link.href}
                   href={link.href}
-                  className={`px-4 py-3 text-sm font-medium rounded-lg transition-colors ${
+                  className={`${hideClassFor(sections, link.href)} px-4 py-3 text-sm font-medium rounded-lg transition-colors ${
                     activeSection === link.id
                       ? 'bg-ocean-50 text-ocean-700'
                       : 'text-ink hover:bg-sand-100'

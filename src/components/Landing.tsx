@@ -1,4 +1,4 @@
-import { Fragment, ReactElement } from 'react';
+import { CSSProperties, Fragment, ReactElement } from 'react';
 import SkipLink from './layout/SkipLink';
 import ScrollProgress from './motion/ScrollProgress';
 import Navbar from './layout/Navbar';
@@ -11,7 +11,7 @@ import ShuttleSection from './sections/ShuttleSection';
 import BookingSection from './sections/BookingSection';
 import Footer from './layout/Footer';
 import { BookingSelectionProvider } from '../contexts/BookingSelectionContext';
-import { BlockId, Section, heroFirst, isFree, onScreen, withDividers } from '../layout/layout';
+import { BlockId, Section, heroFirst, hideClass, hideClassFor, isFree, onScreen, withDividers } from '../layout/layout';
 import FreeSection from './sections/FreeSection';
 import { LayoutContext, usePublishedSections } from '../layout/layoutStore';
 
@@ -44,8 +44,14 @@ export default function Landing({ sections }: { sections?: Section[] }) {
             {withDividers(editing ? layout : onScreen(layout)).map(({ id, section, divider }) => (
               <Fragment key={id}>
                 {divider && <SectionDivider tone={divider} />}
-                <div data-section={id}>
-                  {isFree(section) ? <FreeSection section={section} editing={editing} /> : BLOCKS[section.id]}
+                <div
+                  data-section={id}
+                  data-space={section.style?.space}
+                  data-bg={section.style?.bg ? '' : undefined}
+                  style={section.style?.bg ? ({ '--section-bg': section.style.bg } as CSSProperties) : undefined}
+                  className={hideClass(section.style) || undefined}
+                >
+                  {isFree(section) ? <FreeSection section={section} editing={editing} hideClass={(link) => hideClassFor(layout, link)} /> : BLOCKS[section.id]}
                 </div>
               </Fragment>
             ))}
