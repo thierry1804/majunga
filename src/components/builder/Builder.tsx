@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Monitor, Redo2, Smartphone, Type, Undo2, ArrowLeft, LogIn, RotateCw, Upload } from 'lucide-react';
+import { Monitor, MousePointerClick, Pencil, Redo2, Smartphone, Type, Undo2, ArrowLeft, LogIn, RotateCw, Upload } from 'lucide-react';
 import { getLayoutVersion, replaceDraftContent, saveLayoutDraft } from '../../api/madabookingApi'
 import { LOCALES, parseContent, sameContent } from '../../content/content'
 import { holdDraft, leaveDraft, onFieldSaved, refreshDraft, useDraftInfo, useSiteContent, writeField } from '../../content/contentStore'
@@ -124,6 +124,8 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
   const [problem, setProblem] = useState<{ message: string; status?: number } | null>(null)
   const [publishing, setPublishing] = useState(false)
   const [phone, setPhone] = useState(false)
+  /** « Naviguer » : les boutons de la page agissent, pour atteindre ses fenêtres et ses messages. */
+  const [browsing, setBrowsing] = useState(false)
   const [show, setShow] = useState<{ id: SectionId; at: number } | null>(null)
   const [saver] = useState(() => createSaver<Section[]>(initial.revision, (sections, revision) => saveLayoutDraft(toData(sections), revision)))
   const sections = state.present.sections
@@ -290,6 +292,24 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
         <button type="button" className="admin-icon-button disabled:opacity-30" disabled={!state.future.length} onClick={() => step(redo)} aria-label="Rétablir" title="Rétablir">
           <Redo2 className="h-5 w-5" aria-hidden="true" />
         </button>
+        <div className="flex" role="group" aria-label="Ce que fait un clic">
+          {[
+            { on: false, Icon: Pencil, label: 'Modifier', help: 'Un clic sur un texte ou une photo ouvre sa saisie' },
+            { on: true, Icon: MousePointerClick, label: 'Naviguer', help: 'Les boutons de la page agissent, rien n’est envoyé' },
+          ].map(({ on, Icon, label, help }) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={browsing === on}
+              title={help}
+              onClick={() => setBrowsing(on)}
+              className={`flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold ${browsing === on ? 'bg-ocean-600 text-sand-50' : 'text-ink-muted'}`}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="flex" role="group" aria-label="Aperçu">
           {[
             { on: false, Icon: Monitor, label: 'Aperçu ordinateur' },
@@ -404,6 +424,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
             content={content}
             locale={locale}
             phone={phone}
+            browsing={browsing}
             show={show}
             selected={selection?.element ?? selected?.id ?? null}
             onPick={pick}

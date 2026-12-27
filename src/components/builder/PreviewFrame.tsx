@@ -9,6 +9,7 @@ interface Props {
   content: SiteContent
   locale: string
   phone: boolean
+  browsing: boolean
   show: { id: SectionId; at: number } | null
   selected: string | null
   onPick: (section: string, element?: string) => void
@@ -16,7 +17,7 @@ interface Props {
   onEdit: (keys: string[]) => void
 }
 
-export default function PreviewFrame({ sections, content, locale, phone, show, selected, onPick, onEdit }: Props) {
+export default function PreviewFrame({ sections, content, locale, phone, browsing, show, selected, onPick, onEdit }: Props) {
   // Le dernier gestionnaire, sans réabonner l'écoute à chaque rendu
   const edit = useRef(onEdit)
   edit.current = onEdit
@@ -45,8 +46,8 @@ export default function PreviewFrame({ sections, content, locale, phone, show, s
   const send = (message: ToPreview) => frame.current?.contentWindow?.postMessage(message, window.location.origin)
 
   useEffect(() => {
-    if (ready) send({ type: 'layout', layout: toData(sections), content, locale })
-  }, [sections, content, locale, ready])
+    if (ready) send({ type: 'layout', layout: toData(sections), content, locale, browsing })
+  }, [sections, content, locale, browsing, ready])
 
   useEffect(() => {
     if (show) send({ type: 'show', id: show.id })
@@ -56,6 +57,9 @@ export default function PreviewFrame({ sections, content, locale, phone, show, s
     if (ready) send({ type: 'select', id: selected })
   }, [selected, ready])
 
+  // Une adresse neuve à chaque entrée : une page gardée par le navigateur serait l'ancienne version du site
+  const [address] = useState(() => `/admin/apercu?v=${Date.now()}`)
+
   // Largeur de l'écran simulé, plus les 2 px de bordure du cadre
   const width = (phone ? 390 : 1280) + 2
   const scale = size.width ? Math.min(1, size.width / width) : 1
@@ -64,7 +68,7 @@ export default function PreviewFrame({ sections, content, locale, phone, show, s
     <div ref={box} className="relative min-h-0 flex-1 overflow-hidden">
       <iframe
         ref={frame}
-        src="/admin/apercu"
+        src={address}
         title={phone ? 'Aperçu sur téléphone' : 'Aperçu sur ordinateur'}
         className="absolute top-0 origin-top-left border border-sand-300 bg-white shadow-elevated"
         style={{ width, height: size.height / scale, transform: `scale(${scale})`, left: (size.width - width * scale) / 2 }}
