@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { createUser, deleteUser, getUsers, promoteUser, ApiUser } from '../../api/madabookingApi';
+import { createUser, deleteUser, getUsers, ApiUser } from '../../api/madabookingApi';
 import Button from '../ui/Button';
 import ConfirmDelete from './ui/ConfirmDelete';
 import { Empty, Loading, PageHeader } from './ui/Page';
-import { Trash2 } from 'lucide-react';
-
-const roleName = (roles: string[] = []) =>
-  roles.includes('ROLE_ADMIN') ? 'Admin' : roles.includes('ROLE_EDITOR') ? 'Éditeur' : 'Utilisateur';
+import { Edit, Trash2 } from 'lucide-react';
+import UserSheet from './UserSheet';
+import { RoleOptions, roleName } from './roles';
 
 export default function UsersManagement() {
   const [users, setUsers] = useState<ApiUser[]>([]);
@@ -17,6 +16,7 @@ export default function UsersManagement() {
   const [role, setRole] = useState('ROLE_USER');
   const [creating, setCreating] = useState(false);
   const [toDelete, setToDelete] = useState<ApiUser | null>(null);
+  const [toEdit, setToEdit] = useState<ApiUser | null>(null);
 
   const loadUsers = async () => {
     try {
@@ -51,15 +51,6 @@ export default function UsersManagement() {
     }
   };
 
-  const handlePromote = async (id: string, newRole: string) => {
-    try {
-      await promoteUser(id, newRole);
-      await loadUsers();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur de promotion');
-    }
-  };
-
   const handleDelete = async (id: string) => {
     try {
       await deleteUser(id);
@@ -80,20 +71,18 @@ export default function UsersManagement() {
       )}
 
       <form onSubmit={handleCreate} className="mb-6 grid gap-3 rounded-xl border border-sand-200 bg-white p-4 md:grid-cols-4 md:items-end">
-        <label className="field-label">
+        <label className="field-label !mb-0">
           E-mail
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="admin-field mt-1" autoComplete="off" required />
         </label>
-        <label className="field-label">
+        <label className="field-label !mb-0">
           Mot de passe
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="admin-field mt-1" autoComplete="new-password" required />
         </label>
-        <label className="field-label">
+        <label className="field-label !mb-0">
           Rôle
           <select value={role} onChange={(e) => setRole(e.target.value)} className="admin-field mt-1">
-            <option value="ROLE_USER">Utilisateur</option>
-            <option value="ROLE_EDITOR">Éditeur</option>
-            <option value="ROLE_ADMIN">Admin</option>
+            <RoleOptions />
           </select>
         </label>
         <Button type="submit" variant="primary" className="min-h-11" isLoading={creating}>
@@ -113,11 +102,15 @@ export default function UsersManagement() {
                 <p className="break-all font-medium text-ink">{user.email}</p>
                 <p className="text-sm text-ink-muted">{roleName(user.roles)}</p>
               </div>
-              {!user.roles?.includes('ROLE_ADMIN') && (
-                <Button variant="ghost" className="-ml-3 min-h-11 sm:ml-0" onClick={() => user.id && handlePromote(String(user.id), 'ROLE_ADMIN')}>
-                  Passer admin
-                </Button>
-              )}
+              <Button
+                variant="outline"
+                className="min-h-11"
+                leftIcon={<Edit className="h-4 w-4" />}
+                aria-label={`Modifier ${user.email}`}
+                onClick={() => setToEdit(user)}
+              >
+                Modifier
+              </Button>
               <button
                 type="button"
                 className="admin-icon-button ml-auto text-terracotta-600 sm:ml-0"
@@ -130,6 +123,8 @@ export default function UsersManagement() {
           ))}
         </ul>
       )}
+
+      {toEdit && <UserSheet user={toEdit} onSaved={loadUsers} onClose={() => setToEdit(null)} />}
 
       {toDelete && (
         <ConfirmDelete

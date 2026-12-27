@@ -87,4 +87,12 @@ let now = 1000
 const guard = sync.createTapGuard(500, () => now)
 eq('double appui ignoré', [guard(), (now += 200, guard()), (now += 400, guard())], [true, false, true])
 
+// modification d'un utilisateur
+const sent = []
+globalThis.fetch = async (u, o) => { sent.push([o.method, String(u).split('/api')[1], o.headers['Content-Type'], JSON.parse(o.body)]); return new Response('{}') }
+await api.updateUser('7', { email: 'a@b.mg', role: 'ROLE_EDITOR', password: '' })
+eq('modifier sans toucher au mot de passe', sent[0], ['PATCH', '/users/7', 'application/merge-patch+json', { email: 'a@b.mg', roles: ['ROLE_EDITOR'] }])
+await api.updateUser('7', { email: 'a@b.mg', role: 'ROLE_ADMIN', password: 'secret' })
+eq('nouveau mot de passe envoyé', sent[1][3].password, 'secret')
+
 process.exit(fail ? 1 : 0)
