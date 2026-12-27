@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Mail, Lock, CheckCircle2 } from 'lucide-react'
+import { Mail, Lock, CheckCircle2, ArrowLeft, KeyRound, LogIn, Send } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext'
 import Button from '../ui/Button'
 import AuthLayout from './AuthLayout'
@@ -106,7 +106,7 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
                 indésirables.
               </p>
             </div>
-            <Button type="button" variant="outline" size="lg" fullWidth onClick={backToLogin}>
+            <Button leftIcon={<ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />} type="button" variant="outline" size="lg" fullWidth onClick={backToLogin}>
               Retour à la connexion
             </Button>
           </div>
@@ -133,10 +133,10 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
             />
 
             <div className="space-y-3">
-              <Button type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
+              <Button leftIcon={<Send className="h-4 w-4 shrink-0" aria-hidden="true" />} type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
                 Envoyer le lien
               </Button>
-              <Button type="button" variant="ghost" size="lg" fullWidth onClick={backToLogin}>
+              <Button leftIcon={<ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />} type="button" variant="ghost" size="lg" fullWidth onClick={backToLogin}>
                 Retour à la connexion
               </Button>
             </div>
@@ -192,13 +192,14 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
                 }}
                 className="rounded text-sm text-ocean-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-500"
               >
+                <KeyRound className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                 Mot de passe oublié ?
               </button>
             }
           />
         </div>
 
-        <Button type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
+        <Button leftIcon={<LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />} type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
           Se connecter
         </Button>
       </form>

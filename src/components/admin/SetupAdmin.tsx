@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
-import { Shield, CheckCircle, AlertCircle, Loader } from 'lucide-react'
+import { Shield, CheckCircle, AlertCircle, Loader, LayoutDashboard } from 'lucide-react';
 
 export default function SetupAdmin() {
   const { user, profile } = useAuth()
@@ -207,6 +207,7 @@ export default function SetupAdmin() {
                       href="/admin"
                       className="mt-2 inline-block text-sm font-medium text-ocean-600 hover:text-ocean-500"
                     >
+                      <LayoutDashboard className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                       Accéder au panneau d'administration →
                     </a>
                   </div>

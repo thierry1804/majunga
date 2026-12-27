@@ -1,3 +1,4 @@
+import { RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react'
 import { FIELDS, LOCALES, Locale, Values, changesFor, resumeDraft } from '../../content/content'
 import { currentValues, isCustomised, originOf, resetField, saveField } from '../../content/contentStore'
@@ -73,7 +74,7 @@ export default function PageSheet({ name, onClose }: { name: string; onClose: ()
               Voici votre texte non enregistré.
               {conflicts.length > 0 && (
                 <strong role="alert" className="mt-1 block text-terracotta-600">
-                  Quelqu’un a modifié le texte en ligne depuis ({conflicts.map((l) => LANGUAGES[l]).join(', ')}).
+                  Quelqu’un a modifié ce texte depuis ({conflicts.map((l) => LANGUAGES[l]).join(', ')}).
                   Enregistrer le remplacera par le vôtre.
                 </strong>
               )}
@@ -88,7 +89,8 @@ export default function PageSheet({ name, onClose }: { name: string; onClose: ()
                   setVersion(version + 1)
                 }}
               >
-                Revenir au texte en ligne
+                <RotateCcw className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                Revenir au texte enregistré
               </button>
             </div>
           )}
@@ -112,24 +114,24 @@ export default function PageSheet({ name, onClose }: { name: string; onClose: ()
               Le français a changé, pas {stale.map((l) => LANGUAGES[l]).join(' ni ')}.
             </p>
           )}
-          <Button
+          <Button leftIcon={<Save className="h-4 w-4 shrink-0" aria-hidden="true" />}
             type="button"
             size="lg"
             fullWidth
             isLoading={saving}
             disabled={!changed}
-            onClick={() => run(() => saveField(name, changesFor(values, before, originOf(name))), close, 'Enregistré, visible sur le site')}
+            onClick={() => run(() => saveField(name, changesFor(values, before, originOf(name))), close, 'Enregistré dans le brouillon')}
           >
             Enregistrer
           </Button>
           {isCustomised(name) && (
-            <Button
+            <Button leftIcon={<Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />}
               type="button"
               variant="ghost"
               size="lg"
               fullWidth
               disabled={saving}
-              onClick={() => (erasing ? run(() => resetField(name), close, 'Page retirée du site') : setErasing(true))}
+              onClick={() => (erasing ? run(() => resetField(name), close, 'Page retirée du brouillon') : setErasing(true))}
             >
               {erasing ? 'Confirmer : effacer les trois langues' : 'Retirer la page'}
             </Button>

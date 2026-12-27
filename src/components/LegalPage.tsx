@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -38,6 +39,7 @@ export default function LegalPage({ name, titleKey }: { name: string; titleKey: 
           )}
           <p className="mt-12">
             <Link to="/" className="text-ocean-700 underline underline-offset-4">
+              <ArrowLeft className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
               {t('legal.back')}
             </Link>
           </p>

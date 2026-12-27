@@ -2,7 +2,7 @@ import { ChangeEvent, useState } from 'react'
 import { DndContext, DragEndEvent, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, GripVertical, ImagePlus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, GripVertical, ImagePlus, Trash2, X, Heading, AlignLeft, Image as ImageIcon, MousePointerClick, MoveVertical, Minus } from 'lucide-react';
 import { getImageUrl, uploadImage } from '../../api/madabookingApi'
 import { photoProblem, safeLink } from '../../content/content'
 import { preparePhoto } from '../../content/preparePhoto'
@@ -62,6 +62,7 @@ interface Props {
 }
 
 const LANGUAGES: Record<Locale, string> = { fr: 'Français', en: 'English', it: 'Italiano' }
+const ELEMENT_ICONS = { title: Heading, text: AlignLeft, image: ImageIcon, button: MousePointerClick, spacer: MoveVertical, divider: Minus }
 const secondary = 'flex min-h-11 items-center gap-2 rounded-lg border border-sand-300 bg-white px-3 text-sm font-medium text-ink disabled:opacity-40'
 
 /** Un aperçu du contenu, pour reconnaître l'élément dans la liste. */
@@ -78,6 +79,7 @@ type FreeProps = Props & { section: FreeSection }
 function Row({ element, column, index, last, onChange, onSelect, section }: FreeProps & { element: Element; column: number; index: number; last: boolean }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: element.id })
   const name = ELEMENTS[element.type]
+  const Icon = ELEMENT_ICONS[element.type]
 
   return (
     <li
@@ -96,6 +98,7 @@ function Row({ element, column, index, last, onChange, onSelect, section }: Free
         <GripVertical className="h-5 w-5" aria-hidden="true" />
       </button>
       <button type="button" onClick={() => onSelect({ section: section.id, element: element.id })} className="min-h-11 min-w-0 flex-1 text-left text-sm font-medium text-ink">
+        <Icon className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
         {name}
         <span className="block truncate text-xs font-normal text-ink-muted">{excerpt(element)}</span>
       </button>

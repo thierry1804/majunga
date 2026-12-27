@@ -1,5 +1,5 @@
 import { ChangeEvent, useState } from 'react'
-import { ImagePlus } from 'lucide-react'
+import { ImagePlus, RotateCcw } from 'lucide-react';
 import { FIELDS, photoProblem } from '../../content/content'
 import { isCustomised, resetField, saveField } from '../../content/contentStore'
 import { preparePhoto } from '../../content/preparePhoto'
@@ -47,7 +47,7 @@ export default function PhotoSheet({ name, onClose }: { name: string; onClose: (
         await saveField(name, { '*': filename })
       },
       close,
-      'Photo en ligne sur le site',
+      'Photo enregistrée dans le brouillon',
     )
   }
 
@@ -78,13 +78,13 @@ export default function PhotoSheet({ name, onClose }: { name: string; onClose: (
             <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => replace(e, close)} />
           </label>
           {isCustomised(name) && (
-            <Button
+            <Button leftIcon={<RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />}
               variant="ghost"
               size="lg"
               fullWidth
               type="button"
               disabled={busy}
-              onClick={() => run(() => resetField(name), close, 'Photo d’origine remise')}
+              onClick={() => run(() => resetField(name), close, 'Photo d’origine remise dans le brouillon')}
             >
               Remettre la photo d’origine
             </Button>

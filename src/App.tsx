@@ -1,12 +1,11 @@
-import { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import ResetPasswordPage from './components/auth/ResetPasswordPage';
 import Landing from './components/Landing';
 import Preview from './components/builder/Preview';
 import LegalPage from './components/LegalPage';
-import ContentEditor from './components/content/ContentEditor';
+import SiteEditor from './components/content/SiteEditor';
 import AdminLayout from './components/admin/AdminLayout';
 import Dashboard from './components/admin/Dashboard';
 import ToursManagement from './components/admin/ToursManagement';
@@ -16,9 +15,6 @@ import SettingsManagement from './components/admin/SettingsManagement';
 import UsersManagement from './components/admin/UsersManagement';
 import MaintenancePage from './components/MaintenancePage';
 import { useMaintenanceMode } from './hooks/useMaintenanceMode';
-
-// Le constructeur (et le glisser-déposer) ne se télécharge que pour les éditeurs
-const Builder = lazy(() => import('./components/builder/Builder'));
 
 function AppContent() {
   const { isMaintenanceMode, loading, maintenanceMessage } = useMaintenanceMode();
@@ -50,13 +46,8 @@ function AppContent() {
             </AdminLayout>
           </ProtectedRoute>
         } />
-        <Route path="/admin/accueil" element={
-          <ProtectedRoute requireEditor>
-            <Suspense fallback={null}>
-              <Builder />
-            </Suspense>
-          </ProtectedRoute>
-        } />
+        {/* Ancienne adresse de la composition */}
+        <Route path="/admin/accueil" element={<Navigate to="/admin/contenu" replace />} />
         <Route path="/admin/apercu" element={
           <ProtectedRoute requireEditor>
             <Preview />
@@ -64,7 +55,7 @@ function AppContent() {
         } />
         <Route path="/admin/contenu" element={
           <ProtectedRoute requireEditor>
-            <ContentEditor />
+            <SiteEditor />
           </ProtectedRoute>
         } />
 

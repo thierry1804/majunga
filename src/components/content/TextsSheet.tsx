@@ -1,3 +1,4 @@
+import { Pencil } from 'lucide-react';
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import fr from '../../i18n/locales/fr/translation.json'
@@ -52,6 +53,7 @@ export default function TextsSheet({ only, onPick, onClose }: { only?: string[];
                   .map((key) => (
                     <li key={key}>
                       <button type="button" onClick={() => onPick(key)} className="min-h-11 w-full px-3 py-2 text-left text-sm text-ink">
+                        <Pencil className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                         {textOf(key)}
                       </button>
                     </li>

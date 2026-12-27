@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import Button from '../ui/Button'
 import { useAuth } from '../../contexts/AuthContext'
 import { AdminBooking, formatDay, formatPrice, localDay, people } from './bookingData'
@@ -39,7 +40,7 @@ export default function BookingCard({ booking, onOpen, onConfirm }: BookingCardP
       </button>
       {pending && canManage && (
         <div className="px-4 pb-4">
-          <Button fullWidth className="min-h-11" onClick={() => acceptTap() && onConfirm()} aria-label={`Confirmer la réservation de ${booking.name}`}>
+          <Button leftIcon={<Check className="h-4 w-4 shrink-0" aria-hidden="true" />} fullWidth className="min-h-11" onClick={() => acceptTap() && onConfirm()} aria-label={`Confirmer la réservation de ${booking.name}`}>
             Confirmer
           </Button>
         </div>

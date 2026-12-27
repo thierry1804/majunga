@@ -1,6 +1,7 @@
+import { anchorIcon } from './sectionIcons';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X, Settings, LogOut } from 'lucide-react';
+import { Menu, X, Settings, LogOut, CalendarCheck } from 'lucide-react';
 import LanguageSwitcher from '../LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
@@ -134,6 +135,10 @@ export default function Navbar() {
                     : ''
                 }`}
               >
+                {(() => {
+                  const Icon = anchorIcon(link.href)
+                  return <Icon className="mr-1.5 hidden h-4 w-4 shrink-0 align-[-0.15em] xl:inline" aria-hidden="true" />
+                })()}
                 {link.label}
               </a>
             ))}
@@ -160,7 +165,7 @@ export default function Navbar() {
               </button>
             )}
             <LanguageSwitcher variant={isScrolled ? 'light' : 'dark'} />
-            <Button
+            <Button leftIcon={<CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />}
               size="sm"
               variant={isScrolled ? 'primary' : 'secondary'}
               onClick={() => document.querySelector('#booking')?.scrollIntoView({ behavior: 'smooth' })}
@@ -192,6 +197,10 @@ export default function Navbar() {
                       : 'text-ink hover:bg-sand-100'
                   }`}
                 >
+                  {(() => {
+                    const Icon = anchorIcon(link.href)
+                    return <Icon className="mr-2 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                  })()}
                   {link.label}
                 </a>
               ))}
@@ -200,6 +209,7 @@ export default function Navbar() {
                   to="/admin"
                   className="px-4 py-3 text-sm font-medium text-ink hover:bg-sand-100 rounded-lg"
                 >
+                  <Settings className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                   {t('navigation.admin')}
                 </Link>
               )}
@@ -209,12 +219,13 @@ export default function Navbar() {
                   data-account
                   className="px-4 py-3 text-sm font-medium text-ink hover:bg-sand-100 rounded-lg text-left"
                 >
+                  <LogOut className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                   {t('navigation.signOut')}
                 </button>
               )}
               <div className="px-4 pt-3 flex items-center justify-between border-t border-sand-200 mt-2">
                 <LanguageSwitcher variant="light" />
-                <Button
+                <Button leftIcon={<CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />}
                   size="sm"
                   onClick={() => {
                     setIsOpen(false);

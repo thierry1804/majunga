@@ -1,3 +1,4 @@
+import { Save } from 'lucide-react';
 import { FormEvent, useState } from 'react'
 import { ApiUser, updateUser } from '../../api/madabookingApi'
 import { useAuth } from '../../contexts/AuthContext'
@@ -59,7 +60,7 @@ export default function UserSheet({ user, onSaved, onClose }: { user: ApiUser; o
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="admin-field mt-1" autoComplete="new-password" />
           </label>
           <p className="text-sm text-ink-muted">Laissez vide pour garder le mot de passe actuel.</p>
-          <Button type="submit" size="lg" fullWidth isLoading={saving}>
+          <Button leftIcon={<Save className="h-4 w-4 shrink-0" aria-hidden="true" />} type="submit" size="lg" fullWidth isLoading={saving}>
             Enregistrer
           </Button>
         </form>

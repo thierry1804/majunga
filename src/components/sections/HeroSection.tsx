@@ -1,4 +1,4 @@
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, Bus, Map } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import Button from '../ui/Button';
@@ -73,7 +73,7 @@ export default function HeroSection() {
           <HeroEntrance delay={280}>
             <div className="flex flex-col sm:flex-row gap-3 mb-8">
               {shown('tours') && (
-                <Button
+                <Button leftIcon={<Map className="h-4 w-4 shrink-0" aria-hidden="true" />}
                   size="lg"
                   variant="secondary"
                 className={hideClassFor(sections, '#tours')}
@@ -85,7 +85,7 @@ export default function HeroSection() {
                 </Button>
               )}
               {shown('shuttle') && (
-                <Button
+                <Button leftIcon={<Bus className="h-4 w-4 shrink-0" aria-hidden="true" />}
                   size="lg"
                   variant="outline"
                   className={`${hideClassFor(sections, '#shuttle')} border-sand-50/50 text-sand-50 hover:bg-sand-50/10 hover:border-sand-50/70 bg-ocean-900/20`}
