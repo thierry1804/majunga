@@ -13,6 +13,7 @@ import { Plus, Edit, Trash2, Eye, EyeOff, X } from 'lucide-react'
 import ConfirmDelete from './ui/ConfirmDelete'
 import { Empty, ErrorState, Loading, PageHeader } from './ui/Page'
 import Button from '../ui/Button'
+import { useAuth } from '../../contexts/AuthContext'
 
 interface ShuttleSchedule {
   id: string
@@ -49,6 +50,8 @@ export default function ShuttleManagement() {
   const [availabilityError, setAvailabilityError] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [loadError, setLoadError] = useState('')
+  // Le serveur réserve les créations, modifications et suppressions aux admins
+  const canManage = useAuth().isAdmin()
   const [formError, setFormError] = useState('')
   const [toDelete, setToDelete] = useState<ShuttleSchedule | null>(null)
   const [editingSchedule, setEditingSchedule] = useState<ShuttleSchedule | null>(null)
@@ -266,27 +269,29 @@ export default function ShuttleManagement() {
       </div>
       <p className="mt-1 text-sm text-ink">{schedule.route}</p>
       <p className="mt-1 text-sm text-ink-muted">{renderSeats(schedule)}</p>
-      <div className="mt-3 flex items-center gap-2 border-t border-sand-200 pt-3">
-        <Button variant="outline" className="min-h-11" leftIcon={<Edit className="h-4 w-4" />} onClick={() => handleEdit(schedule)}>
-          Modifier
-        </Button>
-        <Button
-          variant="ghost"
-          className="min-h-11"
-          leftIcon={schedule.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          onClick={() => toggleActive(schedule)}
-        >
-          {schedule.is_active ? 'Masquer' : 'Publier'}
-        </Button>
-        <button
-          type="button"
-          className="admin-icon-button ml-auto text-terracotta-600"
-          aria-label={`Supprimer l'horaire de ${formatTime(schedule.departure_time)}`}
-          onClick={() => setToDelete(schedule)}
-        >
-          <Trash2 className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </div>
+      {canManage && (
+        <div className="mt-3 flex items-center gap-2 border-t border-sand-200 pt-3">
+          <Button variant="outline" className="min-h-11" leftIcon={<Edit className="h-4 w-4" />} onClick={() => handleEdit(schedule)}>
+            Modifier
+          </Button>
+          <Button
+            variant="ghost"
+            className="min-h-11"
+            leftIcon={schedule.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            onClick={() => toggleActive(schedule)}
+          >
+            {schedule.is_active ? 'Masquer' : 'Publier'}
+          </Button>
+          <button
+            type="button"
+            className="admin-icon-button ml-auto text-terracotta-600"
+            aria-label={`Supprimer l'horaire de ${formatTime(schedule.departure_time)}`}
+            onClick={() => setToDelete(schedule)}
+          >
+            <Trash2 className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </li>
   )
 
@@ -300,9 +305,11 @@ export default function ShuttleManagement() {
       <PageHeader
         title="Navettes"
         action={
-          <Button className="min-h-11" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setShowModal(true)}>
-            Nouvel horaire
-          </Button>
+          canManage && (
+            <Button className="min-h-11" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setShowModal(true)}>
+              Nouvel horaire
+            </Button>
+          )
         }
       />
 
@@ -337,7 +344,7 @@ export default function ShuttleManagement() {
       ) : (
         <>
           {activeSchedules.length === 0 ? (
-            <Empty>Aucun horaire publié. Ajoutez-en un avec « Nouvel horaire ».</Empty>
+            <Empty>Aucun horaire publié.{canManage && ' Ajoutez-en un avec « Nouvel horaire ».'}</Empty>
           ) : (
             <ul className="grid gap-3 lg:grid-cols-2">{activeSchedules.map(renderSchedule)}</ul>
           )}
