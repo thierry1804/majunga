@@ -62,6 +62,10 @@ eq('suppression', ids(c.removeSection(withFree, 's00000001')), DEF)
 
 const cols = (s) => s.at(-1).columns.map((col) => col.map((e) => e.type))
 eq('moins de colonnes : rien de perdu', cols(c.setColumns(withFree, 's00000001', 1)), [['title', 'divider']])
+const fill = (n, from) => Array.from({ length: n }, (_, i) => el(from + i, 'divider'))
+const crowded = [...c.DEFAULT_SECTIONS, { ...free, columns: [fill(12, 100), fill(12, 200)] }]
+eq('réunir trop d\'éléments : refusé', [c.canSetColumns(crowded.at(-1), 1), cols(c.setColumns(crowded, 's00000001', 1)).map((x) => x.length), c.canSetColumns(crowded.at(-1), 3)], [false, [12, 12], true])
+eq('image nommée par le serveur sans lettre', read([...c.DEFAULT_SECTIONS, { ...free, columns: [[el(1, 'image', { file: '-6b31.webp', alt: {} })]] }]).at(-1).columns[0][0].file, '-6b31.webp')
 eq('plus de colonnes', cols(c.setColumns(withFree, 's00000001', 3)), [['title'], ['divider'], []])
 eq('colonnes échangées', cols(c.moveColumn(withFree, 's00000001', 1, -1)), [['divider'], ['title']])
 eq('ajouter un élément', cols(c.addElement(withFree, 's00000001', 1, c.newElement('spacer'))), [['title'], ['divider', 'spacer']])

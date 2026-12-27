@@ -186,6 +186,9 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
   const pick = useCallback((section: string, element?: string) => setSelection({ section, element }), [])
   /** Recharge l'éditeur de texte quand le contenu change sans frappe. */
   const [epoch, setEpoch] = useState(0)
+  /** Photos en cours d'envoi : publier maintenant les laisserait de côté. */
+  const [uploads, setUploads] = useState(0)
+  const upload = useCallback((step: 1 | -1) => setUploads((n) => n + step), [])
   const step = (move: typeof undo<Section[]>) => {
     setState(move)
     setEpoch((n) => n + 1)
@@ -284,7 +287,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
           ))}
           <option value="origin">Page d’origine</option>
         </select>
-        <Button type="button" isLoading={publishing} disabled={!draftDiffers} onClick={publish}>
+        <Button type="button" isLoading={publishing} disabled={!draftDiffers || uploads > 0} onClick={publish}>
           Publier
         </Button>
       </header>
@@ -362,6 +365,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
             readOnly={publishing}
             onChange={change}
             onSelect={setSelection}
+            onUpload={upload}
           />
         )}
       </div>

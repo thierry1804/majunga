@@ -17,6 +17,7 @@ import {
   Section,
   Texts,
   addElement,
+  canSetColumns,
   anchorOf,
   duplicate,
   duplicateElement,
@@ -46,6 +47,8 @@ interface Props {
   readOnly: boolean
   onChange: (update: (sections: Section[]) => Section[], tag?: string) => void
   onSelect: (selection: Selection | null) => void
+  /** +1 au début d'un envoi de photo, -1 à la fin : on ne publie pas entre les deux. */
+  onUpload: (step: 1 | -1) => void
 }
 
 const LANGUAGES: Record<Locale, string> = { fr: 'Français', en: 'English', it: 'Italiano' }
@@ -159,6 +162,12 @@ function SectionSettings(props: Props) {
   )
   const full = sections.filter((s) => 'columns' in s).length >= LIMITS.sections
 
+  /** Ce qu'un lecteur d'écran annonce : un nom, pas un identifiant. */
+  const name = (id: string | number) => {
+    const element = section.columns.flat().find((e) => e.id === id)
+    return element ? `${ELEMENTS[element.type]} ${excerpt(element)}`.trim() : `colonne ${Number(String(id).replace('column-', '')) + 1}`
+  }
+
   const drop = ({ active, over }: DragEndEvent) => {
     if (!over) return
     const target = String(over.id)
@@ -177,13 +186,36 @@ function SectionSettings(props: Props) {
         <p className="field-label mb-1">Colonnes</p>
         <div className="flex gap-1">
           {[1, 2, 3, 4].map((count) => (
-            <button key={count} type="button" aria-pressed={section.columns.length === count} onClick={() => onChange((s) => setColumns(s, section.id, count))} className={choice(section.columns.length === count)}>
+            <button
+              key={count}
+              type="button"
+              disabled={!canSetColumns(section, count)}
+              aria-pressed={section.columns.length === count}
+              onClick={() => onChange((s) => setColumns(s, section.id, count))}
+              className={`${choice(section.columns.length === count)} disabled:opacity-40`}
+            >
               {count}
             </button>
           ))}
         </div>
+        {[1, 2, 3].some((count) => !canSetColumns(section, count)) && (
+          <p className="mt-1 text-xs text-ink-muted">Une colonne tient {LIMITS.elements} éléments : retirez-en pour en réunir davantage.</p>
+        )}
       </div>
-      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={drop}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragEnd={drop}
+        accessibility={{
+          screenReaderInstructions: { draggable: 'Espace pour saisir l’élément, flèches pour le déplacer, Espace pour le poser, Échap pour annuler.' },
+          announcements: {
+            onDragStart: ({ active }) => `${name(active.id)} saisi.`,
+            onDragOver: ({ active, over }) => (over ? `${name(active.id)} sur ${name(over.id)}.` : undefined),
+            onDragEnd: ({ active }) => `${name(active.id)} posé.`,
+            onDragCancel: ({ active }) => `Déplacement de ${name(active.id)} annulé.`,
+          },
+        }}
+      >
         {section.columns.map((_, column) => (
           <Column key={column} {...props} column={column} />
         ))}
@@ -260,7 +292,7 @@ function LinkField({ link, sections, onLink }: { link: string; sections: Section
   )
 }
 
-function ImageField({ file, onFile }: { file: string; onFile: (file: string) => void }) {
+function ImageField({ file, onFile, onUpload }: { file: string; onFile: (file: string) => void; onUpload: Props['onUpload'] }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -273,12 +305,14 @@ function ImageField({ file, onFile }: { file: string; onFile: (file: string) => 
     if (problem) return setError(problem)
     setError('')
     setBusy(true)
+    onUpload(1)
     try {
       onFile((await uploadImage(await preparePhoto(chosen))).filename)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Photo non envoyée. Réessayez.')
     } finally {
       setBusy(false)
+      onUpload(-1)
     }
   }
 
@@ -295,8 +329,9 @@ function ImageField({ file, onFile }: { file: string; onFile: (file: string) => 
   )
 }
 
-function ElementSettings({ element, sections, epoch, readOnly, onChange, onSelect, section }: Props & { element: Element }) {
+function ElementSettings({ element, sections, epoch, readOnly, onChange, onSelect, onUpload, section }: Props & { element: Element }) {
   const [locale, setLocale] = useState<Locale>('fr')
+  const [tooLong, setTooLong] = useState(false)
   const patch = (value: object, tag?: string) => onChange((s) => updateElement(s, element.id, value), tag)
   const write = (field: 'text' | 'html' | 'alt' | 'label', current: Texts, value: string) =>
     patch({ [field]: { ...current, [locale]: value } }, `${element.id}-${field}-${locale}`)
@@ -311,7 +346,7 @@ function ElementSettings({ element, sections, epoch, readOnly, onChange, onSelec
 
   return (
     <div className="space-y-4">
-      {element.type === 'image' && <ImageField file={element.file} onFile={(file) => patch({ file })} />}
+      {element.type === 'image' && <ImageField file={element.file} onFile={(file) => patch({ file })} onUpload={onUpload} />}
       {translated && (
         <div>
           <div className="flex gap-1" role="group" aria-label="Langue">
@@ -337,13 +372,23 @@ function ElementSettings({ element, sections, epoch, readOnly, onChange, onSelec
         </>
       )}
       {element.type === 'text' && (
-        <RichEditor
-          key={`${element.id}-${locale}-${epoch}`}
-          html={element.html[locale] ?? ''}
-          label={`Texte, ${LANGUAGES[locale]}`}
-          readOnly={readOnly}
-          onChange={(html) => write('html', element.html, html)}
-        />
+        <>
+          <RichEditor
+            key={`${element.id}-${locale}-${epoch}`}
+            html={element.html[locale] ?? ''}
+            label={`Texte, ${LANGUAGES[locale]}`}
+            readOnly={readOnly}
+            onChange={(html) => {
+              setTooLong(html.length > LIMITS.html)
+              if (html.length <= LIMITS.html) write('html', element.html, html)
+            }}
+          />
+          {tooLong && (
+            <p role="alert" className="text-sm text-terracotta-600">
+              Texte trop long : la suite n’est pas enregistrée. Répartissez-le entre plusieurs éléments « Texte ».
+            </p>
+          )}
+        </>
       )}
       {element.type === 'image' && line('alt', element.alt, 'Description de l’image (lue aux malvoyants)')}
       {element.type === 'button' && (

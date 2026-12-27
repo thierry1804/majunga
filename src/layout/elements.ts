@@ -30,7 +30,7 @@ export const ELEMENTS: Record<ElementType, string> = {
   divider: 'Séparateur',
 }
 
-export const LIMITS = { sections: 20, columns: 4, elements: 20, line: 200 }
+export const LIMITS = { sections: 20, columns: 4, elements: 20, line: 200, html: 50000 }
 
 export const ANCHORS = { '#booking': 'Réservation', '#tours': 'Circuits', '#shuttle': 'Navette aéroport', '#about': 'À propos' }
 
@@ -75,7 +75,7 @@ function parseElement(value: unknown): Element | null {
     case 'text':
       return { id, type: 'text', html: texts(e.html) }
     case 'image':
-      return { id, type: 'image', file: typeof e.file === 'string' && /^[\w-]+\.webp$/.test(e.file) ? e.file : '', alt: texts(e.alt) }
+      return { id, type: 'image', file: typeof e.file === 'string' && /^[\w-]{1,250}\.webp$/.test(e.file) ? e.file : '', alt: texts(e.alt) }
     case 'button':
       return { id, type: 'button', label: texts(e.label), link: typeof e.link === 'string' && isLink(e.link) ? e.link : '' }
     case 'spacer':
@@ -143,12 +143,17 @@ const inSection = (sections: Section[], match: (s: FreeSection) => boolean, chan
 
 const holding = (elementId: string) => (s: FreeSection) => s.columns.some((column) => column.some((e) => e.id === elementId))
 
+const lastColumn = (columns: Element[][], count: number) => [...(columns[count - 1] ?? []), ...columns.slice(count).flat()]
+
+/** Réunir des colonnes ne doit pas dépasser ce que le serveur accepte. */
+export const canSetColumns = (section: FreeSection, count: number) => lastColumn(section.columns, count).length <= LIMITS.elements
+
 /** Les éléments d'une colonne retirée rejoignent la dernière gardée. */
 export const setColumns = (sections: Section[], id: string, count: number) =>
   inSection(sections, (s) => s.id === id, (columns) => {
-    const next = Array.from({ length: count }, (_, i) => columns[i] ?? [])
-    next[count - 1] = [...next[count - 1], ...columns.slice(count).flat()]
-    return next
+    const last = lastColumn(columns, count)
+    if (last.length > LIMITS.elements) return columns
+    return Array.from({ length: count }, (_, i) => (i === count - 1 ? last : (columns[i] ?? [])))
   })
 
 export const moveColumn = (sections: Section[], id: string, from: number, step: -1 | 1) =>

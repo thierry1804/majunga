@@ -753,7 +753,8 @@ export async function saveLayoutDraft(layout: unknown, revision: number): Promis
   const response = await fetch(`${API_BASE_URL}/layout/draft`, {
     method: 'PUT',
     headers: getHeaders(true),
-    body: JSON.stringify({ layout, revision }),
+    // features : 2 = ce constructeur connaît les sections libres
+    body: JSON.stringify({ layout, revision, features: 2 }),
   });
   return (await handleResponse<{ revision: number }>(response)).revision;
 }
