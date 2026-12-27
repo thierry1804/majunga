@@ -50,8 +50,8 @@ export default function ShuttleManagement() {
   const [availabilityError, setAvailabilityError] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [loadError, setLoadError] = useState('')
-  // Le serveur réserve les créations, modifications et suppressions aux admins
-  const canManage = useAuth().isAdmin()
+  // Même règle que le serveur : éditeurs et admins
+  const canManage = useAuth().isEditor()
   const [formError, setFormError] = useState('')
   const [toDelete, setToDelete] = useState<ShuttleSchedule | null>(null)
   const [editingSchedule, setEditingSchedule] = useState<ShuttleSchedule | null>(null)

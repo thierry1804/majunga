@@ -15,7 +15,7 @@ interface BookingCardProps {
 
 /** Une réservation dans une liste : le client d'abord, toute la carte ouvre le détail. */
 export default function BookingCard({ booking, onOpen, onConfirm }: BookingCardProps) {
-  const canManage = useAuth().isAdmin()
+  const canManage = useAuth().isEditor()
   const pending = booking.status === 'pending'
   const late = pending && booking.day < localDay()
 
