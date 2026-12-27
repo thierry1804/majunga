@@ -6,3 +6,10 @@
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . /index.html [L]
 </IfModule>
+
+# La page d'entrée doit être revérifiée à chaque visite : sinon le navigateur garde l'ancienne version après une mise en ligne
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

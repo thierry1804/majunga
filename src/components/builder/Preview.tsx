@@ -9,7 +9,7 @@ import { keepHere } from '../../content/keepHere'
 import { Section, SectionId, parseLayout } from '../../layout/layout'
 
 export type ToPreview =
-  | { type: 'layout'; layout: unknown; content: unknown; locale: string }
+  | { type: 'layout'; layout: unknown; content: unknown; locale: string; browsing: boolean }
   | { type: 'show'; id: SectionId }
   | { type: 'select'; id: string | null }
 export type FromPreview =
@@ -24,6 +24,7 @@ const edit = (key: string) => say({ type: 'edit', keys: [key] })
 export default function Preview() {
   const [sections, setSections] = useState<Section[]>()
   const [selected, setSelected] = useState<string | null>(null)
+  const [browsing, setBrowsing] = useState(false)
   const { i18n } = useTranslation()
   useTextMarks()
 
@@ -34,6 +35,7 @@ export default function Preview() {
       const message = event.data
       if (message.type === 'layout') {
         setSections(parseLayout(message.layout))
+        setBrowsing(message.browsing)
         showDraft(parseContent(message.content))
         if (i18n.language !== message.locale) i18n.changeLanguage(message.locale)
       }
@@ -49,6 +51,7 @@ export default function Preview() {
 
   /** Toucher un texte ouvre sa saisie ; un élément d'une section libre le choisit dans le constructeur. */
   const click = (e: MouseEvent) => {
+    if (browsing) return keepHere(e)
     const target = e.target as HTMLElement
     const element = target.closest<HTMLElement>('[data-el]')?.dataset.el
     const section = target.closest<HTMLElement>('[data-section]')?.dataset.section
@@ -69,8 +72,8 @@ export default function Preview() {
 
   return (
     <div
-      className="content-editing"
-      onMouseDownCapture={(e) => (e.target as HTMLElement).closest('select') && e.preventDefault()}
+      className={browsing ? undefined : 'content-editing'}
+      onMouseDownCapture={(e) => !browsing && (e.target as HTMLElement).closest('select') && e.preventDefault()}
       onClickCapture={click}
       onSubmitCapture={(e) => {
         e.preventDefault()
@@ -79,10 +82,10 @@ export default function Preview() {
     >
       {/* Comme sur un téléphone : la barre de défilement ne prend pas de largeur */}
       <style>{'html{scrollbar-width:none}'}</style>
-      {selected && /^([se][a-z0-9]{8}|hero|trust|about|tours|shuttle|booking)$/.test(selected) && (
+      {!browsing && selected && /^([se][a-z0-9]{8}|hero|trust|about|tours|shuttle|booking)$/.test(selected) && (
         <style>{`[data-el="${selected}"],[data-section="${selected}"]{outline:3px solid #0f5e5e;outline-offset:4px}`}</style>
       )}
-      <EditContext.Provider value={edit}>
+      <EditContext.Provider value={browsing ? null : edit}>
         <Landing sections={sections} />
       </EditContext.Provider>
     </div>
