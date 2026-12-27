@@ -2,12 +2,18 @@ import { Phone, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import Button from '../ui/Button';
-
-const WHATSAPP_URL = 'https://wa.me/261326478291';
+import Editable from '../../content/Editable';
+import { useShared } from '../../content/contentStore';
+import { telHref, whatsappHref } from '../../content/content';
 
 export default function Footer() {
   const { t } = useTranslation();
   const currentYear = new Date().getFullYear();
+  const phone = useShared('contact.phone');
+  const email = useShared('contact.email');
+  const whatsappUrl = whatsappHref(useShared('contact.whatsapp'));
+  const address = useShared('contact.address', t('footer.address'));
+  const text = (k: string) => <Editable k={k}>{t(k)}</Editable>;
 
   const quickLinks = [
     { href: '#home', label: t('navigation.home') },
@@ -24,9 +30,9 @@ export default function Footer() {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
               <p className="font-display text-xl md:text-2xl font-semibold text-sand-50 mb-2">
-                {t('footer.ctaTitle')}
+                {text('footer.ctaTitle')}
               </p>
-              <p className="text-sand-200/75 text-sm max-w-md">{t('footer.ctaDescription')}</p>
+              <p className="text-sand-200/75 text-sm max-w-md">{text('footer.ctaDescription')}</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <Button
@@ -35,16 +41,16 @@ export default function Footer() {
                   document.querySelector('#booking')?.scrollIntoView({ behavior: 'smooth' })
                 }
               >
-                {t('footer.ctaButton')}
+                {text('footer.ctaButton')}
               </Button>
               <a
-                href={WHATSAPP_URL}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-lg font-medium text-sm px-5 py-2.5 border border-sand-50/25 text-sand-50 hover:bg-sand-50/10 transition-colors"
               >
                 <MessageCircle size={16} />
-                {t('footer.whatsapp')}
+                <Editable k="contact.whatsapp">{t('footer.whatsapp')}</Editable>
               </a>
             </div>
           </div>
@@ -58,7 +64,7 @@ export default function Footer() {
               Mada<span className="text-terracotta-400">Booking</span>
             </p>
             <p className="text-sand-200/75 leading-relaxed max-w-sm text-sm mt-3">
-              {t('footer.tagline')}
+              {text('footer.tagline')}
             </p>
           </div>
 
@@ -87,35 +93,35 @@ export default function Footer() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-start gap-2.5">
                 <MapPin size={16} className="text-terracotta-400 mt-0.5 shrink-0" />
-                <span className="text-sand-200/75">{t('footer.address')}</span>
+                <span className="text-sand-200/75"><Editable k="contact.address">{address}</Editable></span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone size={16} className="text-terracotta-400 shrink-0" />
                 <a
-                  href="tel:+261326478291"
+                  href={telHref(phone)}
                   className="text-sand-200/75 hover:text-sand-50 transition-colors"
                 >
-                  +261 32 64 782 91
+                  <Editable k="contact.phone">{phone}</Editable>
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail size={16} className="text-terracotta-400 shrink-0" />
                 <a
-                  href="mailto:info@madabooking.mg"
+                  href={`mailto:${email}`}
                   className="text-sand-200/75 hover:text-sand-50 transition-colors"
                 >
-                  info@madabooking.mg
+                  <Editable k="contact.email">{email}</Editable>
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <MessageCircle size={16} className="text-terracotta-400 shrink-0" />
                 <a
-                  href={WHATSAPP_URL}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sand-200/75 hover:text-sand-50 transition-colors"
                 >
-                  WhatsApp
+                  <Editable k="contact.whatsapp">WhatsApp</Editable>
                 </a>
               </li>
             </ul>

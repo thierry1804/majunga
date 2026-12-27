@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Bus, Calendar, ChevronRight, Home, LogOut, MapPin, Menu, Settings, Sun, Users } from 'lucide-react'
+import { Bus, Calendar, ChevronRight, Home, LogOut, MapPin, Menu, PenLine, Settings, Sun, Users } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import Sheet from './ui/Sheet'
 import { ToastProvider, useToast } from './ui/Toast'
@@ -13,6 +13,7 @@ const daily = [
 ]
 const others = [
   { name: 'Circuits', href: '/admin/tours', icon: MapPin, adminOnly: false },
+  { name: 'Modifier le site', href: '/admin/contenu', icon: PenLine, adminOnly: false },
   { name: 'Utilisateurs', href: '/admin/users', icon: Users, adminOnly: true },
   { name: 'Paramètres', href: '/admin/settings', icon: Settings, adminOnly: true },
 ]

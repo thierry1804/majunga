@@ -4,16 +4,18 @@ import SectionHeader from '../ui/SectionHeader';
 import RevealOnScroll from '../motion/RevealOnScroll';
 import ParallaxLayer from '../motion/ParallaxLayer';
 import SmartImage from '../ui/SmartImage';
+import Editable from '../../content/Editable';
+import { useShared } from '../../content/contentStore';
 import { useSiteImages } from '../../hooks/useSiteImages';
 
 export default function AboutSection() {
   const { t } = useTranslation();
   const { images, loading: imagesLoading } = useSiteImages();
 
-  const pillars = [
-    { title: t('about.mission.title'), description: t('about.mission.description') },
-    { title: t('about.experience.title'), description: t('about.experience.description') },
-  ];
+  const year = useShared('about.year');
+  const text = (k: string) => <Editable k={k}>{t(k)}</Editable>;
+
+  const pillars = ['about.mission', 'about.experience'];
 
   return (
     <section id="about" className="section-padding bg-sand-50">
@@ -22,13 +24,13 @@ export default function AboutSection() {
           <RevealOnScroll className="lg:col-span-5 order-2 lg:order-1 flex flex-col justify-between" delay={0} y={32}>
             <SectionHeader
               label={t('navigation.about')}
-              title={t('about.sectionTitle')}
-              description={t('about.intro')}
+              title={text('about.sectionTitle')}
+              description={text('about.intro')}
             />
 
             <blockquote>
               <p className="font-display text-2xl md:text-[1.9rem] text-ocean-700 leading-[1.22] italic text-balance">
-                {t('about.distinction')}
+                {text('about.distinction')}
               </p>
             </blockquote>
           </RevealOnScroll>
@@ -62,9 +64,9 @@ export default function AboutSection() {
               <RevealOnScroll delay={140} y={12} className="col-span-4">
                 <div className="bg-ocean-700 rounded-xl p-5 md:p-6 flex flex-col justify-end min-h-[140px] md:min-h-[250px] h-full">
                   <p className="font-display text-5xl md:text-6xl font-semibold text-sand-50 leading-none tracking-[-0.02em]">
-                    2015
+                    <Editable k="about.year">{year}</Editable>
                   </p>
-                  <p className="text-ocean-100 text-sm mt-3">{t('about.since')}</p>
+                  <p className="text-ocean-100 text-sm mt-3">{text('about.since')}</p>
                 </div>
               </RevealOnScroll>
             </div>
@@ -73,9 +75,9 @@ export default function AboutSection() {
 
         <div className="mt-10 md:mt-14 grid grid-cols-1 md:grid-cols-2 gap-x-14 gap-y-8 border-t border-sand-300 pt-8 md:pt-10">
           {pillars.map((pillar, index) => (
-            <RevealOnScroll key={pillar.title} delay={100 + index * 60} y={14}>
-              <h3 className="font-display text-2xl md:text-3xl font-semibold text-ink mb-2">{pillar.title}</h3>
-              <p className="prose-body">{pillar.description}</p>
+            <RevealOnScroll key={pillar} delay={100 + index * 60} y={14}>
+              <h3 className="font-display text-2xl md:text-3xl font-semibold text-ink mb-2">{text(`${pillar}.title`)}</h3>
+              <p className="prose-body">{text(`${pillar}.description`)}</p>
             </RevealOnScroll>
           ))}
         </div>

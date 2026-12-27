@@ -1,0 +1,78 @@
+import { MouseEvent, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { EditContext } from '../../content/Editable'
+import { LOCALES } from '../../content/content'
+import { ToastProvider } from '../admin/ui/Toast'
+import Landing from '../Landing'
+import FieldSheet from './FieldSheet'
+
+/** Les liens et boutons du site n'agissent pas pendant qu'on le modifie. */
+function freeze(e: MouseEvent) {
+  const target = e.target as HTMLElement
+  if (target.closest('.content-editable')) return
+  if (target.closest('a, button, input, select, textarea, label, [role="button"]')) {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+}
+
+/** « Modifier le site » : la page publique, avec ses textes à toucher. */
+export default function ContentEditor() {
+  const { i18n } = useTranslation()
+  const [name, setName] = useState<string | null>(null)
+  const current = (i18n.resolvedLanguage ?? 'fr').slice(0, 2)
+
+  // On rend au visiteur la langue qu'il avait en arrivant
+  useEffect(() => {
+    const initial = i18n.language
+    return () => {
+      i18n.changeLanguage(initial)
+    }
+  }, [i18n])
+
+  return (
+    <ToastProvider raised>
+      <EditContext.Provider value={setName}>
+        <div
+          className="content-editing pb-20"
+          onClickCapture={freeze}
+          onSubmitCapture={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+          }}
+        >
+          <Landing />
+        </div>
+      </EditContext.Provider>
+
+      <div className="admin">
+        <div className="fixed inset-x-0 bottom-0 z-[55] flex items-center gap-2 border-t border-sand-300 bg-white px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-elevated">
+          <p className="min-w-0 flex-1 text-sm font-semibold leading-tight text-ink">
+            Vous modifiez le site
+            <span className="block text-xs font-normal text-ink-muted">Touchez un texte entouré</span>
+          </p>
+          <div className="flex" role="group" aria-label="Langue affichée">
+            {LOCALES.map((locale) => (
+              <button
+                key={locale}
+                type="button"
+                aria-pressed={current === locale}
+                onClick={() => i18n.changeLanguage(locale)}
+                className={`min-h-11 w-10 rounded-lg text-sm font-semibold uppercase ${
+                  current === locale ? 'bg-ocean-600 text-sand-50' : 'text-ink-muted'
+                }`}
+              >
+                {locale}
+              </button>
+            ))}
+          </div>
+          <Link to="/admin" className="flex min-h-11 items-center rounded-lg border border-ocean-600 px-3 text-sm font-medium text-ocean-700">
+            Terminer
+          </Link>
+        </div>
+        {name && <FieldSheet key={name} name={name} onClose={() => setName(null)} />}
+      </div>
+    </ToastProvider>
+  )
+}

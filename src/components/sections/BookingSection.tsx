@@ -4,11 +4,14 @@ import Container from '../ui/Container';
 import SectionHeader from '../ui/SectionHeader';
 import BookingForm from '../booking/BookingForm';
 import RevealOnScroll from '../motion/RevealOnScroll';
-
-const WHATSAPP_URL = 'https://wa.me/261326478291';
+import Editable from '../../content/Editable';
+import { useShared } from '../../content/contentStore';
+import { telHref, whatsappHref } from '../../content/content';
 
 export default function BookingSection() {
   const { t } = useTranslation();
+  const phone = useShared('contact.phone');
+  const whatsappUrl = whatsappHref(useShared('contact.whatsapp'));
   const reassuranceItems = t('booking.reassurance.items', {
     returnObjects: true,
   }) as string[];
@@ -38,19 +41,19 @@ export default function BookingSection() {
               <div className="rounded-xl bg-ocean-800 p-6 md:p-7 text-sand-50">
                 <p className="text-sm text-ocean-100">{t('booking.reassurance.phone')}</p>
                 <a
-                  href="tel:+261326478291"
+                  href={telHref(phone)}
                   className="mt-1 block font-display text-3xl md:text-4xl font-semibold tracking-[-0.01em] text-sand-50 hover:text-white transition-colors"
                 >
-                  +261 32 64 782 91
+                  <Editable k="contact.phone">{phone}</Editable>
                 </a>
                 <a
-                  href={WHATSAPP_URL}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-5 inline-flex items-center gap-2 rounded-lg bg-terracotta-500 px-4 py-2.5 text-sm font-medium text-sand-50 hover:bg-terracotta-600 transition-colors duration-200"
                 >
                   <MessageCircle size={16} className="shrink-0" aria-hidden="true" />
-                  {t('booking.reassurance.whatsapp')}
+                  <Editable k="contact.whatsapp">{t('booking.reassurance.whatsapp')}</Editable>
                 </a>
               </div>
             </div>

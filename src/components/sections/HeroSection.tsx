@@ -5,6 +5,7 @@ import Button from '../ui/Button';
 import WeatherWidget from '../WeatherWidget';
 import HeroBackground from '../motion/HeroBackground';
 import HeroEntrance from '../motion/HeroEntrance';
+import Editable from '../../content/Editable';
 import NextDepartures from './NextDepartures';
 import { useHeroScrollFade } from '../../hooks/useHeroScrollFade';
 
@@ -49,14 +50,14 @@ export default function HeroSection() {
 
           <HeroEntrance delay={80}>
             <h1 className="heading-display text-sand-50 text-[3.25rem] sm:text-7xl lg:text-[5.5rem] font-semibold leading-[0.98] tracking-[-0.03em] mb-6">
-              {t('hero.title')}
-              <span className="block italic text-terracotta-400">{t('hero.city')}</span>
+              <Editable k="hero.title">{t('hero.title')}</Editable>
+              <span className="block italic text-terracotta-400"><Editable k="hero.city">{t('hero.city')}</Editable></span>
             </h1>
           </HeroEntrance>
 
           <HeroEntrance delay={180}>
             <p className="text-sand-100 text-lg md:text-xl leading-relaxed max-w-xl mb-8">
-              {t('hero.subtitle')}
+              <Editable k="hero.subtitle">{t('hero.subtitle')}</Editable>
             </p>
           </HeroEntrance>
 
@@ -69,7 +70,7 @@ export default function HeroSection() {
                   document.querySelector('#tours')?.scrollIntoView({ behavior: 'smooth' })
                 }
               >
-                {t('hero.discoverTours')}
+                <Editable k="hero.discoverTours">{t('hero.discoverTours')}</Editable>
               </Button>
               <Button
                 size="lg"
@@ -79,7 +80,7 @@ export default function HeroSection() {
                   document.querySelector('#shuttle')?.scrollIntoView({ behavior: 'smooth' })
                 }
               >
-                {t('hero.bookShuttle')}
+                <Editable k="hero.bookShuttle">{t('hero.bookShuttle')}</Editable>
               </Button>
             </div>
           </HeroEntrance>

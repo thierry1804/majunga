@@ -25,6 +25,10 @@ i18n
         resources,
         fallbackLng: 'fr',
         debug: process.env.NODE_ENV === 'development',
+        // Redessine l'écran quand le contenu personnalisé arrive
+        react: {
+            bindI18nStore: 'added'
+        },
         interpolation: {
             escapeValue: false
         }

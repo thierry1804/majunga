@@ -709,6 +709,26 @@ export async function deleteShuttleSchedule(id: string): Promise<void> {
  * USERS
  */
 
+/** Contenu du site personnalisé (public). */
+export async function getSiteContent(): Promise<unknown> {
+  const response = await fetch(`${API_BASE_URL}/public/content`, { headers: getHeaders(false) });
+  return handleResponse<unknown>(response);
+}
+
+export async function putSiteContent(key: string, values: Record<string, string>): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/content/${key}`, {
+    method: 'PUT',
+    headers: getHeaders(true),
+    body: JSON.stringify({ values }),
+  });
+  await handleResponse<unknown>(response);
+}
+
+export async function deleteSiteContent(key: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/content/${key}`, { method: 'DELETE', headers: getHeaders(true) });
+  if (!response.ok) await handleResponse<unknown>(response);
+}
+
 /**
  * Modifier un utilisateur (admin). Un mot de passe vide n'est pas envoyé : il reste inchangé.
  */
