@@ -13,7 +13,6 @@ export default function AboutSection() {
   const { images, loading: imagesLoading } = useSiteImages();
 
   const year = useShared('about.year');
-  const text = (k: string) => <Editable k={k}>{t(k)}</Editable>;
 
   const pillars = ['about.mission', 'about.experience'];
 
@@ -24,13 +23,13 @@ export default function AboutSection() {
           <RevealOnScroll className="lg:col-span-5 order-2 lg:order-1 flex flex-col justify-between" delay={0} y={32}>
             <SectionHeader
               label={t('navigation.about')}
-              title={text('about.sectionTitle')}
-              description={text('about.intro')}
+              title={t('about.sectionTitle')}
+              description={t('about.intro')}
             />
 
             <blockquote>
               <p className="font-display text-2xl md:text-[1.9rem] text-ocean-700 leading-[1.22] italic text-balance">
-                {text('about.distinction')}
+                {t('about.distinction')}
               </p>
             </blockquote>
           </RevealOnScroll>
@@ -68,7 +67,7 @@ export default function AboutSection() {
                   <p className="font-display text-5xl md:text-6xl font-semibold text-sand-50 leading-none tracking-[-0.02em]">
                     <Editable k="about.year">{year}</Editable>
                   </p>
-                  <p className="text-ocean-100 text-sm mt-3">{text('about.since')}</p>
+                  <p className="text-ocean-100 text-sm mt-3">{t('about.since')}</p>
                 </div>
               </RevealOnScroll>
             </div>
@@ -78,8 +77,8 @@ export default function AboutSection() {
         <div className="mt-10 md:mt-14 grid grid-cols-1 md:grid-cols-2 gap-x-14 gap-y-8 border-t border-sand-300 pt-8 md:pt-10">
           {pillars.map((pillar, index) => (
             <RevealOnScroll key={pillar} delay={100 + index * 60} y={14}>
-              <h3 className="font-display text-2xl md:text-3xl font-semibold text-ink mb-2">{text(`${pillar}.title`)}</h3>
-              <p className="prose-body">{text(`${pillar}.description`)}</p>
+              <h3 className="font-display text-2xl md:text-3xl font-semibold text-ink mb-2">{t(`${pillar}.title`)}</h3>
+              <p className="prose-body">{t(`${pillar}.description`)}</p>
             </RevealOnScroll>
           ))}
         </div>

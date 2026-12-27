@@ -53,7 +53,7 @@ const FlightSchedule = () => {
             if (departuresData && departuresData.departures && departuresData.departures.length > 0) {
               const departureFlights: Flight[] = departuresData.departures.map((flight: any, index: number) => ({
                 id: `dep-${flight.flightNumber || index}`,
-                airline: flight.airlineName || 'Compagnie inconnue',
+                airline: flight.airlineName || '',
                 flightNumber: flight.flightNumber || 'N/A',
                 destination: `${flight.arrivalAirportName} (${flight.arrivalAirportCode})`,
                 departureTime: formatTime(flight.localisedScheduledDepartureTime),
@@ -80,7 +80,7 @@ const FlightSchedule = () => {
             if (arrivalsData && arrivalsData.arrivals && arrivalsData.arrivals.length > 0) {
               const arrivalFlights: Flight[] = arrivalsData.arrivals.map((flight: any, index: number) => ({
                 id: `arr-${flight.flightNumber || index}`,
-                airline: flight.airlineName || 'Compagnie inconnue',
+                airline: flight.airlineName || '',
                 flightNumber: flight.flightNumber || 'N/A',
                 destination: `${flight.departureAirportName} (${flight.departureAirportCode})`,
                 departureTime: formatTime(flight.localisedScheduledDepartureTime),
@@ -108,7 +108,7 @@ const FlightSchedule = () => {
         }
       } catch (err) {
         console.error('Error fetching flights:', err);
-        setError('Erreur lors de la récupération des données de vol');
+        setError('flights.loadError');
         // Utiliser les données de fallback en cas d'erreur
         setFlights(getFallbackFlights());
       } finally {
@@ -283,15 +283,8 @@ const FlightSchedule = () => {
   };
 
   const getStatusText = (status: string) => {
-    switch (status) {
-      case 'scheduled': return 'Programmé';
-      case 'delayed': return 'Retardé';
-      case 'cancelled': return 'Annulé';
-      case 'boarding': return 'Embarquement';
-      case 'departed': return 'Parti';
-      case 'arrived': return 'Arrivé';
-      default: return 'Inconnu';
-    }
+    const known = ['scheduled', 'delayed', 'cancelled', 'boarding', 'departed', 'arrived'];
+    return t(`flights.state.${known.includes(status) ? status : 'unknown'}`);
   };
 
   // Fonction de tri par heure croissante
@@ -323,7 +316,7 @@ const FlightSchedule = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <Plane className="w-6 h-6" />
-            <h3 className="font-bold text-lg">Planning des Vols - Aéroport de Majunga (MJN)</h3>
+            <h3 className="font-bold text-lg">{t('flights.title')}</h3>
           </div>
           <div className="flex items-center space-x-2">
             <button
@@ -334,7 +327,7 @@ const FlightSchedule = () => {
                   : 'bg-sand-50/20 text-sand-50 hover:bg-sand-50/30'
               }`}
             >
-              Tous
+              {t('flights.all')}
             </button>
             <button
               onClick={() => setViewType('departures')}
@@ -345,7 +338,7 @@ const FlightSchedule = () => {
               }`}
             >
               <ArrowUp className="w-3 h-3" />
-              <span>Départs</span>
+              <span>{t('flights.departures')}</span>
             </button>
             <button
               onClick={() => setViewType('arrivals')}
@@ -356,7 +349,7 @@ const FlightSchedule = () => {
               }`}
             >
               <ArrowDown className="w-3 h-3" />
-              <span>Arrivées</span>
+              <span>{t('flights.arrivals')}</span>
             </button>
           </div>
         </div>
@@ -368,21 +361,21 @@ const FlightSchedule = () => {
         </div>
       ) : error ? (
         <div className="text-center text-terracotta-500 py-8">
-          <p>{error}</p>
+          <p>{t(error)}</p>
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="bg-sand-100">
-                <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">Type</th>
-                <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">Compagnie</th>
-                <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">Vol</th>
+                <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">{t('flights.type')}</th>
+                <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">{t('flights.airline')}</th>
+                <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">{t('flights.flight')}</th>
                 <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">
-                  {viewType === 'arrivals' ? 'Origine' : viewType === 'departures' ? 'Destination' : 'Direction'}
+                  {t(viewType === 'arrivals' ? 'flights.origin' : viewType === 'departures' ? 'flights.destination' : 'flights.direction')}
                 </th>
-                <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">Heure</th>
-                <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">Statut</th>
+                <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">{t('flights.time')}</th>
+                <th className="py-3 px-4 text-left text-sm font-medium text-ink-muted">{t('flights.status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-sand-200">
@@ -399,12 +392,12 @@ const FlightSchedule = () => {
                           <ArrowDown className="w-4 h-4" />
                         )}
                         <span className="text-xs font-medium">
-                          {flight.type === 'departure' ? 'Départ' : 'Arrivée'}
+                          {t(flight.type === 'departure' ? 'flights.departure' : 'flights.arrival')}
                         </span>
                       </div>
                     </td>
                     <td className="py-3 px-4 text-sm text-ink font-medium">
-                      {flight.airline}
+                      {flight.airline || t('flights.unknownAirline')}
                     </td>
                     <td className="py-3 px-4 text-sm text-ink font-mono">
                       {flight.flightNumber}
@@ -416,12 +409,12 @@ const FlightSchedule = () => {
                       {flight.type === 'departure' ? flight.departureTime : flight.arrivalTime}
                       {flight.type === 'departure' && flight.actualDeparture && flight.actualDeparture !== flight.departureTime && (
                         <div className="text-xs text-terracotta-500">
-                          Réel: {flight.actualDeparture}
+                          {t('flights.actual')} {flight.actualDeparture}
                         </div>
                       )}
                       {flight.type === 'arrival' && flight.actualArrival && flight.actualArrival !== flight.arrivalTime && (
                         <div className="text-xs text-terracotta-500">
-                          Réel: {flight.actualArrival}
+                          {t('flights.actual')} {flight.actualArrival}
                         </div>
                       )}
                     </td>
@@ -435,7 +428,7 @@ const FlightSchedule = () => {
               ) : (
                 <tr>
                   <td colSpan={6} className="py-6 text-center text-ink-light">
-                    Aucun vol programmé pour cette date
+                    {t('flights.none')}
                   </td>
                 </tr>
               )}
@@ -447,7 +440,7 @@ const FlightSchedule = () => {
       <div className="px-5 py-3 bg-sand-100 border-t border-sand-300">
         <div className="flex items-center justify-between text-sm text-ink-muted">
           <div className="text-xs">
-            Dernière mise à jour: {new Date().toLocaleTimeString('fr-FR')}
+            {t('flights.updated')} {new Date().toLocaleTimeString('fr-FR')}
           </div>
         </div>
       </div>

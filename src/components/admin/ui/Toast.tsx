@@ -25,7 +25,7 @@ export function ToastProvider({ children, raised }: { children: ReactNode; raise
     <ToastContext.Provider value={show}>
       {children}
       <div
-        className={`pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 ${raised ? '' : 'lg:bottom-6'}`}
+        className={`pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 ${raised ? '!bottom-32' : 'lg:bottom-6'}`}
         role="status"
         aria-live="polite"
       >

@@ -732,6 +732,46 @@ export async function deleteSiteContent(key: string): Promise<void> {
   if (!response.ok) await handleResponse<unknown>(response);
 }
 
+/** Mise en page publiée de l'accueil (public). */
+export async function getPublicLayout(): Promise<unknown> {
+  const response = await fetch(`${API_BASE_URL}/public/layout`, { headers: getHeaders(false) });
+  return handleResponse<unknown>(response);
+}
+
+export interface LayoutVersion {
+  id: number;
+  publishedAt: string;
+  author: string | null;
+}
+
+export async function getLayoutDraft(): Promise<{ layout: unknown; revision: number; versions: LayoutVersion[] }> {
+  const response = await fetch(`${API_BASE_URL}/layout`, { headers: getHeaders(true) });
+  return handleResponse(response);
+}
+
+export async function saveLayoutDraft(layout: unknown, revision: number): Promise<number> {
+  const response = await fetch(`${API_BASE_URL}/layout/draft`, {
+    method: 'PUT',
+    headers: getHeaders(true),
+    body: JSON.stringify({ layout, revision }),
+  });
+  return (await handleResponse<{ revision: number }>(response)).revision;
+}
+
+export async function publishLayout(revision: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/layout/publish`, {
+    method: 'POST',
+    headers: getHeaders(true),
+    body: JSON.stringify({ revision }),
+  });
+  await handleResponse<unknown>(response);
+}
+
+export async function getLayoutVersion(id: number): Promise<{ layout: unknown }> {
+  const response = await fetch(`${API_BASE_URL}/layout/versions/${id}`, { headers: getHeaders(true) });
+  return handleResponse(response);
+}
+
 /**
  * Modifier un utilisateur (admin). Un mot de passe vide n'est pas envoyé : il reste inchangé.
  */
