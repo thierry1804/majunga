@@ -876,6 +876,34 @@ export async function login(credentials: LoginCredentials): Promise<AuthResponse
 }
 
 /**
+ * Connexion avec Google : échange le jeton d'identité Google contre le jeton de l'API.
+ * Sans handleResponse, qui traite tout 401 comme une session expirée.
+ */
+export async function loginWithGoogle(credential: string): Promise<AuthResponse> {
+  const response = await fetch(`${API_BASE_URL}/login/google`, {
+    method: 'POST',
+    headers: getPublicHeaders(),
+    body: JSON.stringify({ credential }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.token) {
+    throw new Error(data.message || 'Connexion Google impossible. Réessayez dans un instant.');
+  }
+
+  const meResponse = await fetch(`${API_BASE_URL}/me`, {
+    headers: { 'Accept': 'application/ld+json', 'Authorization': `Bearer ${data.token}` },
+  });
+  if (!meResponse.ok) {
+    throw new Error('Connexion Google impossible. Réessayez dans un instant.');
+  }
+  const { user } = await meResponse.json();
+
+  setAuthToken(data.token);
+  setStoredUser(user);
+  return { token: data.token, user };
+}
+
+/**
  * Déconnecte l'utilisateur
  */
 export function logout(): void {

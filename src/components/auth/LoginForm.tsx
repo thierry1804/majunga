@@ -3,6 +3,7 @@ import { Mail, Lock, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import Button from '../ui/Button'
 import AuthLayout from './AuthLayout'
+import GoogleSignInButton from './GoogleSignInButton'
 import { AuthField, PasswordField } from './AuthField'
 
 /** Le serveur répond en anglais : on donne un message clair, qui dit quoi faire. */
@@ -24,7 +25,7 @@ interface LoginFormProps {
 }
 
 export default function LoginForm({ onSuccess }: LoginFormProps) {
-  const { signIn, resetPassword } = useAuth()
+  const { signIn, signInWithGoogle, resetPassword } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -50,6 +51,16 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
       setError("Une erreur inattendue s'est produite. Réessayez dans un instant.")
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleGoogle = async (credential: string) => {
+    setError('')
+    const { error } = await signInWithGoogle(credential)
+    if (error) {
+      setError(loginErrorMessage(error.message))
+    } else {
+      onSuccess?.()
     }
   }
 
@@ -191,6 +202,8 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
           Se connecter
         </Button>
       </form>
+
+      <GoogleSignInButton onCredential={handleGoogle} />
     </AuthLayout>
   )
 }
