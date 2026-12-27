@@ -235,6 +235,26 @@ function getPublicHeaders(): HeadersInit {
 }
 
 /**
+ * Lit une collection en entier : l'API la découpe en pages de 30 éléments.
+ */
+async function getAllMembers<T>(path: string): Promise<T[]> {
+  const members: T[] = [];
+  let url: string | undefined = `${API_BASE_URL}${path}`;
+
+  while (url) {
+    const response: Response = await fetch(url, { method: 'GET', headers: getHeaders(true) });
+    const collection: any = await handleResponse<any>(response);
+    if (Array.isArray(collection)) return collection as T[];
+
+    members.push(...(collection['hydra:member'] || collection['member'] || []));
+    const next: string | undefined = collection['hydra:view']?.['hydra:next'] || collection['view']?.['next'];
+    url = next ? new URL(next, API_BASE_URL).toString() : undefined;
+  }
+
+  return members;
+}
+
+/**
  * API PUBLIQUE (sans authentification)
  */
 
@@ -380,14 +400,7 @@ export async function getEntrypoint(): Promise<ApiEntrypoint> {
  * Récupère la collection de tours
  */
 export async function getTours(): Promise<ApiTour[]> {
-  const response = await fetch(`${API_BASE_URL}/tours`, {
-    method: 'GET',
-    headers: getHeaders(true),
-  });
-
-  const collection = await handleResponse<any>(response);
-  // L'API peut retourner 'hydra:member' (format Hydra standard) ou 'member' (format simplifié)
-  return collection['hydra:member'] || collection['member'] || [];
+  return getAllMembers<ApiTour>('/tours');
 }
 
 /**
@@ -546,14 +559,7 @@ export async function deleteTour(id: string): Promise<void> {
  * Récupère la collection de réservations
  */
 export async function getBookings(): Promise<ApiBooking[]> {
-  const response = await fetch(`${API_BASE_URL}/bookings`, {
-    method: 'GET',
-    headers: getHeaders(true),
-  });
-
-  const collection = await handleResponse<any>(response);
-  // L'API peut retourner 'hydra:member' (format Hydra standard) ou 'member' (format simplifié)
-  return collection['hydra:member'] || collection['member'] || [];
+  return getAllMembers<ApiBooking>('/bookings');
 }
 
 /**
@@ -630,14 +636,7 @@ export async function deleteBooking(id: string): Promise<void> {
  * Récupère la collection d'horaires de navette
  */
 export async function getShuttleSchedules(): Promise<ApiShuttleSchedule[]> {
-  const response = await fetch(`${API_BASE_URL}/shuttle_schedules`, {
-    method: 'GET',
-    headers: getHeaders(true),
-  });
-
-  const collection = await handleResponse<any>(response);
-  // L'API peut retourner 'hydra:member' (format Hydra standard) ou 'member' (format simplifié)
-  return collection['hydra:member'] || collection['member'] || [];
+  return getAllMembers<ApiShuttleSchedule>('/shuttle_schedules');
 }
 
 /**
@@ -714,13 +713,7 @@ export async function deleteShuttleSchedule(id: string): Promise<void> {
  * Récupère la collection d'utilisateurs
  */
 export async function getUsers(): Promise<ApiUser[]> {
-  const response = await fetch(`${API_BASE_URL}/users`, {
-    method: 'GET',
-    headers: getHeaders(true),
-  });
-
-  const collection = await handleResponse<HydraCollection<ApiUser> & { member?: ApiUser[] }>(response);
-  return collection['hydra:member'] || collection.member || [];
+  return getAllMembers<ApiUser>('/users');
 }
 
 /**
@@ -1152,13 +1145,7 @@ function extractCollection<T>(collection: unknown): T[] {
  * Récupère la collection de tous les paramètres du site
  */
 export async function getSiteSettings(): Promise<ApiSiteSetting[]> {
-  const response = await fetch(`${API_BASE_URL}/site_settings`, {
-    method: 'GET',
-    headers: getHeaders(true),
-  });
-
-  const collection = await handleResponse<unknown>(response);
-  return extractCollection<ApiSiteSetting>(collection);
+  return getAllMembers<ApiSiteSetting>('/site_settings');
 }
 
 /**
