@@ -7,14 +7,18 @@ import HeroBackground from '../motion/HeroBackground';
 import HeroEntrance from '../motion/HeroEntrance';
 import { EditablePhoto } from '../../content/Editable';
 import NextDepartures from './NextDepartures';
-import { useShown } from '../../layout/layoutStore';
+import { useSections } from '../../layout/layoutStore';
+import { heroFirst } from '../../layout/layout';
 import { useHeroScrollFade } from '../../hooks/useHeroScrollFade';
 
 export default function HeroSection() {
   const { t } = useTranslation();
   // Un bouton vers une section masquée ne mènerait nulle part
-  const shown = useShown();
-  const { style: contentFadeStyle } = useHeroScrollFade(0.7);
+  const sections = useSections();
+  const shown = (id: string) => sections.every((s) => s.id !== id || !s.hidden);
+  // L'effacement suit le défilement depuis le haut : sans objet si la photo n'est plus en tête
+  const { style: fadeStyle } = useHeroScrollFade(0.7);
+  const contentFadeStyle = heroFirst(sections) ? fadeStyle : undefined;
 
   return (
     <section

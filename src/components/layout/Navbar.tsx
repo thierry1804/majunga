@@ -150,6 +150,7 @@ export default function Navbar() {
             {user && (
               <button
                 onClick={handleSignOut}
+                data-account
                 className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${navTextClass} ${navHoverClass}`}
                 title={profile?.email || t('navigation.signOut')}
               >
@@ -203,6 +204,7 @@ export default function Navbar() {
               {user && (
                 <button
                   onClick={handleSignOut}
+                  data-account
                   className="px-4 py-3 text-sm font-medium text-ink hover:bg-sand-100 rounded-lg text-left"
                 >
                   {t('navigation.signOut')}

@@ -12,6 +12,7 @@ import PhotoSheet from './PhotoSheet'
 import Sheet from '../admin/ui/Sheet'
 import Button from '../ui/Button'
 import { FIELDS, LOCALES } from '../../content/content'
+import { keepHere } from '../../content/keepHere'
 
 // L'éditeur de texte mis en forme ne se charge que quand on ouvre une page
 const PageSheet = lazy(() =>
@@ -29,12 +30,6 @@ function ReloadNotice({ onClose }: { name: string; onClose: () => void }) {
       )}
     </Sheet>
   )
-}
-
-/** En mode « Naviguer », seuls les liens qui feraient quitter la page sont retenus. */
-function keepHere(e: MouseEvent) {
-  const link = (e.target as HTMLElement).closest('a')
-  if (link && !link.getAttribute('href')?.startsWith('#')) e.preventDefault()
 }
 
 /** « Modifier le site » : la page publique, avec ses textes à toucher. */
@@ -85,6 +80,7 @@ function Editor() {
     if (browsing) return keepHere(e)
     const target = e.target as HTMLElement
     if (target.closest('.content-editable, [data-edit-ui]')) return
+    if (target.closest('[data-account]')) return keepHere(e)
     const keys = textsAt(target)
     if (!keys.length && !target.closest('a, button, input, select, textarea, label, [role="button"]')) return
     e.preventDefault()

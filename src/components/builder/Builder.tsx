@@ -96,8 +96,9 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
   const [state, setState] = useState<History<Section[]>>(() => history(initial.sections))
   const [published, setPublished] = useState(initial.published)
   const [versions, setVersions] = useState(initial.versions)
-  const [status, setStatus] = useState<'saved' | 'saving' | 'failed'>('saved')
-  const [problem, setProblem] = useState('')
+  /** Dernière mise en page que le serveur a bien reçue. */
+  const [saved, setSaved] = useState(initial.sections)
+  const [problem, setProblem] = useState<{ message: string; status?: number } | null>(null)
   const [publishing, setPublishing] = useState(false)
   const [phone, setPhone] = useState(false)
   const [show, setShow] = useState<{ id: SectionId; at: number } | null>(null)
@@ -111,14 +112,14 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
       window.clearTimeout(timer.current)
       timer.current = 0
       asked.current = next
-      setStatus('saving')
       try {
         await saver.push(next)
-        setProblem('')
-        setStatus('saved')
+        setSaved(next)
+        setProblem(null)
       } catch (error) {
-        setStatus('failed')
-        setProblem(error instanceof Error ? error.message : 'Brouillon non enregistré.')
+        const status = (error as { status?: number }).status
+        // Réseau coupé : le navigateur donne un message anglais
+        setProblem({ status, message: status && error instanceof Error ? error.message : 'Brouillon non enregistré : le serveur ne répond pas.' })
         throw error
       }
     },
@@ -128,17 +129,20 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
   // Le brouillon s'enregistre seul, peu après le dernier geste
   useEffect(() => {
     if (same(sections, asked.current)) return
-    setStatus('saving')
     timer.current = window.setTimeout(() => save(sections).catch(() => {}), DELAY)
     return () => window.clearTimeout(timer.current)
   }, [sections, save])
 
-  // En quittant l'écran, le dernier geste part sans attendre
+  const status = problem ? 'failed' : same(sections, saved) ? 'saved' : 'saving'
+
+  // En quittant l'écran, ce que le serveur n'a pas reçu part sans attendre
   const latest = useRef(sections)
   latest.current = sections
+  const received = useRef(saved)
+  received.current = saved
   useEffect(
     () => () => {
-      if (!same(latest.current, asked.current)) saver.push(latest.current).catch(() => {})
+      if (!same(latest.current, received.current)) saver.push(latest.current).catch(() => {})
     },
     [saver],
   )
@@ -149,8 +153,9 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
     return () => window.removeEventListener('beforeunload', warn)
   }, [status])
 
+  // Rien ne bouge pendant une publication : ce qui part est ce qu'on voit
   const change = (next: Section[]) => {
-    if (!same(next, sections)) setState((h) => commit(h, next))
+    if (!publishing && !same(next, sections)) setState((h) => commit(h, next))
   }
 
   const publish = async () => {
@@ -159,8 +164,11 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
       await save(sections)
       await publishLayout(saver.revision())
       setPublished(sections)
-      setVersions((await getLayoutDraft()).versions)
       toast({ message: 'Publié : les visiteurs voient cette page' })
+      // La page est en ligne même si la liste des versions ne revient pas
+      getLayoutDraft()
+        .then((draft) => setVersions(draft.versions))
+        .catch(() => {})
     } catch (error) {
       toast({ tone: 'error', message: error instanceof Error ? error.message : 'Non publié. Réessayez.' })
     } finally {
@@ -183,7 +191,13 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
   return (
     <div className="flex h-dvh flex-col bg-sand-100">
       <header className="flex flex-wrap items-center gap-2 border-b border-sand-300 bg-white px-4 py-2">
-        <Link to="/admin" className="flex min-h-11 items-center rounded-lg border border-ocean-600 px-3 text-sm font-medium text-ocean-700">
+        <Link
+          to="/admin"
+          onClick={(e) => {
+            if (problem && !window.confirm('Le brouillon n’est pas enregistré. Quitter et perdre les derniers changements ?')) e.preventDefault()
+          }}
+          className="flex min-h-11 items-center rounded-lg border border-ocean-600 px-3 text-sm font-medium text-ocean-700"
+        >
           Terminer
         </Link>
         <p className="mr-auto pl-2 text-sm font-semibold text-ink">
@@ -192,10 +206,10 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
             {status === 'saving' ? 'Enregistrement…' : status === 'failed' ? 'Brouillon non enregistré' : draftDiffers ? 'Brouillon enregistré, pas encore publié' : 'En ligne'}
           </span>
         </p>
-        <button type="button" className="admin-icon-button disabled:opacity-30" disabled={!state.past.length} onClick={() => setState(undo)} aria-label="Annuler" title="Annuler">
+        <button type="button" className="admin-icon-button disabled:opacity-30" disabled={publishing || !state.past.length} onClick={() => setState(undo)} aria-label="Annuler" title="Annuler">
           <Undo2 className="h-5 w-5" aria-hidden="true" />
         </button>
-        <button type="button" className="admin-icon-button disabled:opacity-30" disabled={!state.future.length} onClick={() => setState(redo)} aria-label="Rétablir" title="Rétablir">
+        <button type="button" className="admin-icon-button disabled:opacity-30" disabled={publishing || !state.future.length} onClick={() => setState(redo)} aria-label="Rétablir" title="Rétablir">
           <Redo2 className="h-5 w-5" aria-hidden="true" />
         </button>
         <div className="flex" role="group" aria-label="Aperçu">
@@ -216,7 +230,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
             </button>
           ))}
         </div>
-        <select aria-label="Reprendre une version" className="admin-field !w-auto" value="" onChange={(e) => restore(e.target.value)}>
+        <select disabled={publishing} aria-label="Reprendre une version" className="admin-field !w-auto" value="" onChange={(e) => restore(e.target.value)}>
           <option value="">Versions…</option>
           {versions.map((version) => (
             <option key={version.id} value={version.id}>
@@ -232,9 +246,19 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
 
       {problem && (
         <div role="alert" className="flex items-center gap-3 bg-terracotta-50 px-4 py-2 text-sm text-ink">
-          <span className="flex-1">{problem}</span>
-          <button type="button" onClick={onReload} className="min-h-11 font-semibold text-ocean-700 underline">
-            Recharger le brouillon
+          <span className="flex-1">{problem.message}</span>
+          {problem.status === 401 && (
+            // Dans un autre onglet : les changements d'ici restent à l'écran
+            <a href="/admin" target="_blank" rel="noreferrer" className="flex min-h-11 items-center font-semibold text-ocean-700 underline">
+              Se reconnecter
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={problem.status === 409 ? onReload : () => save(sections).catch(() => {})}
+            className="min-h-11 font-semibold text-ocean-700 underline"
+          >
+            {problem.status === 409 ? 'Recharger le brouillon' : 'Réessayer'}
           </button>
         </div>
       )}
@@ -242,7 +266,9 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
       <div className="flex min-h-0 flex-1">
         <aside className="w-80 shrink-0 overflow-y-auto border-r border-sand-300 bg-sand-50 p-3">
           <h2 className="mb-2 text-sm font-semibold text-ink-muted">Sections, de haut en bas</h2>
-          <SectionList sections={sections} onChange={change} onShow={(id) => setShow({ id, at: Date.now() })} />
+          <fieldset disabled={publishing}>
+            <SectionList sections={sections} onChange={change} onShow={(id) => setShow({ id, at: Date.now() })} />
+          </fieldset>
           <p className="mt-3 text-sm text-ink-muted">
             Glissez une section pour la déplacer. Ses textes et photos se changent dans{' '}
             <Link to="/admin/contenu" className="text-ocean-700 underline">

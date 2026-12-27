@@ -1,5 +1,6 @@
-import { MouseEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Landing from '../Landing'
+import { keepHere } from '../../content/keepHere'
 import { Section, SectionId, parseLayout } from '../../layout/layout'
 
 export type ToPreview = { type: 'layout'; layout: unknown } | { type: 'show'; id: SectionId }
@@ -19,11 +20,6 @@ export default function Preview() {
     window.parent.postMessage({ type: 'ready' }, window.location.origin)
     return () => window.removeEventListener('message', receive)
   }, [])
-
-  const keepHere = (e: MouseEvent) => {
-    const link = (e.target as HTMLElement).closest('a')
-    if (link && !link.getAttribute('href')?.startsWith('#')) e.preventDefault()
-  }
 
   return (
     <div
