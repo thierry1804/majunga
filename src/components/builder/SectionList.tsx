@@ -2,16 +2,17 @@ import { DndContext, DragEndEvent, KeyboardSensor, PointerSensor, closestCenter,
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical } from 'lucide-react'
-import { SECTIONS, Section, SectionId, canHide, move, toggle } from '../../layout/layout'
+import { Section, SectionId, canHide, isFree, labelOf, move, toggle } from '../../layout/layout'
 
 interface Props {
   sections: Section[]
   onChange: (next: Section[]) => void
   onShow: (id: SectionId) => void
+  selected?: string
 }
 
-function Item({ section, index, sections, onChange, onShow }: Props & { section: Section; index: number }) {
-  const { label } = SECTIONS[section.id]
+function Item({ section, index, sections, onChange, onShow, selected }: Props & { section: Section; index: number }) {
+  const label = labelOf(section)
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: section.id })
 
   return (
@@ -19,7 +20,7 @@ function Item({ section, index, sections, onChange, onShow }: Props & { section:
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform && { ...transform, x: 0 }), transition }}
       className={`relative flex items-center gap-1 rounded-lg border bg-white p-1 ${
-        isDragging ? 'z-10 border-ocean-600 shadow-elevated' : 'border-sand-300'
+        isDragging ? 'z-10 border-ocean-600 shadow-elevated' : selected === section.id ? 'border-ocean-600 ring-1 ring-ocean-600' : 'border-sand-300'
       }`}
     >
       <button
@@ -32,9 +33,18 @@ function Item({ section, index, sections, onChange, onShow }: Props & { section:
       >
         <GripVertical className="h-5 w-5" aria-hidden="true" />
       </button>
-      <button type="button" onClick={() => onShow(section.id)} className="min-h-11 min-w-0 flex-1 text-left text-sm font-medium text-ink">
+      <button
+        type="button"
+        onClick={() => onShow(section.id)}
+        aria-current={selected === section.id || undefined}
+        className="min-h-11 min-w-0 flex-1 break-words text-left text-sm font-medium text-ink"
+      >
         <span className={section.hidden ? 'text-ink-muted line-through' : ''}>{label}</span>
-        {section.hidden && <span className="block text-xs text-ink-muted">Masquée</span>}
+        {(section.hidden || isFree(section)) && (
+          <span className="block text-xs font-normal text-ink-muted">
+            {section.hidden ? 'Masquée' : isFree(section) && `Section libre · ${section.columns.length} col.`}
+          </span>
+        )}
       </button>
       <button type="button" className="admin-icon-button disabled:opacity-30" disabled={index === 0} onClick={() => onChange(move(sections, index, index - 1))} aria-label={`Monter ${label}`}>
         <ArrowUp className="h-4 w-4" aria-hidden="true" />
@@ -63,7 +73,10 @@ export default function SectionList(props: Props) {
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
-  const name = (id: string | number) => SECTIONS[id as SectionId].label
+  const name = (id: string | number) => {
+    const section = sections.find((s) => s.id === id)
+    return section ? labelOf(section) : ''
+  }
 
   const drop = ({ active, over }: DragEndEvent) => {
     if (!over) return
