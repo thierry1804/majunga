@@ -57,8 +57,8 @@ export default function ToursManagement() {
   const [uploading, setUploading] = useState(false)
   const [toDelete, setToDelete] = useState<Tour | null>(null)
   const [loadError, setLoadError] = useState('')
-  // Le serveur réserve les créations, modifications et suppressions aux admins
-  const canManage = useAuth().isAdmin()
+  // Même règle que le serveur : éditeurs et admins
+  const canManage = useAuth().isEditor()
   const toast = useToast()
   const notify = (message: string) => toast({ tone: 'error', message })
 

@@ -24,8 +24,8 @@ interface BookingSheetProps {
 }
 
 export default function BookingSheet({ booking, onStatus, onClose }: BookingSheetProps) {
-  // Seul un admin a le droit de modifier une réservation côté serveur
-  const canManage = useAuth().isAdmin()
+  // Même règle que le serveur : éditeurs et admins
+  const canManage = useAuth().isEditor()
   const whatsapp = whatsappNumber(booking.phone)
 
   const rows = [
