@@ -15,6 +15,7 @@ import ConfirmDelete from './ui/ConfirmDelete'
 import { Empty, ErrorState, Loading, PageHeader } from './ui/Page'
 import { useToast } from './ui/Toast'
 import Button from '../ui/Button'
+import { useAuth } from '../../contexts/AuthContext'
 
 interface Tour {
   id: string
@@ -56,6 +57,8 @@ export default function ToursManagement() {
   const [uploading, setUploading] = useState(false)
   const [toDelete, setToDelete] = useState<Tour | null>(null)
   const [loadError, setLoadError] = useState('')
+  // Le serveur réserve les créations, modifications et suppressions aux admins
+  const canManage = useAuth().isAdmin()
   const toast = useToast()
   const notify = (message: string) => toast({ tone: 'error', message })
 
@@ -476,9 +479,11 @@ export default function ToursManagement() {
       <PageHeader
         title="Circuits"
         action={
-          <Button className="min-h-11" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setShowModal(true)}>
-            Nouveau circuit
-          </Button>
+          canManage && (
+            <Button className="min-h-11" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setShowModal(true)}>
+              Nouveau circuit
+            </Button>
+          )
         }
       />
 
@@ -518,27 +523,29 @@ export default function ToursManagement() {
                 <span className="font-semibold tabular-nums text-ink">{formatCurrency(tour.price)}</span> · {tour.duration}
               </p>
               <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{tour.description}</p>
-              <div className="mt-auto flex items-center gap-2 pt-3">
-                <Button variant="outline" className="min-h-11" leftIcon={<Edit className="h-4 w-4" />} onClick={() => handleEdit(tour)}>
-                  Modifier
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="min-h-11"
-                  leftIcon={tour.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  onClick={() => toggleActive(tour)}
-                >
-                  {tour.is_active ? 'Masquer' : 'Publier'}
-                </Button>
-                <button
-                  type="button"
-                  className="admin-icon-button ml-auto text-terracotta-600"
-                  aria-label={`Supprimer le circuit ${tour.title}`}
-                  onClick={() => setToDelete(tour)}
-                >
-                  <Trash2 className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
+              {canManage && (
+                <div className="mt-auto flex items-center gap-2 pt-3">
+                  <Button variant="outline" className="min-h-11" leftIcon={<Edit className="h-4 w-4" />} onClick={() => handleEdit(tour)}>
+                    Modifier
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="min-h-11"
+                    leftIcon={tour.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    onClick={() => toggleActive(tour)}
+                  >
+                    {tour.is_active ? 'Masquer' : 'Publier'}
+                  </Button>
+                  <button
+                    type="button"
+                    className="admin-icon-button ml-auto text-terracotta-600"
+                    aria-label={`Supprimer le circuit ${tour.title}`}
+                    onClick={() => setToDelete(tour)}
+                  >
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
             </div>
           </li>
         ))}
