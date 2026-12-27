@@ -710,6 +710,22 @@ export async function deleteShuttleSchedule(id: string): Promise<void> {
  */
 
 /**
+ * Modifier un utilisateur (admin). Un mot de passe vide n'est pas envoyé : il reste inchangé.
+ */
+export async function updateUser(
+  id: string,
+  { email, role, password }: { email: string; role: string; password: string },
+): Promise<ApiUser> {
+  const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+    method: 'PATCH',
+    headers: { ...getHeaders(true), 'Content-Type': 'application/merge-patch+json' },
+    body: JSON.stringify({ email, roles: [role], ...(password && { password }) }),
+  });
+
+  return handleResponse<ApiUser>(response);
+}
+
+/**
  * Récupère la collection d'utilisateurs
  */
 export async function getUsers(): Promise<ApiUser[]> {
