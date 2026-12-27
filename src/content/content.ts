@@ -13,6 +13,8 @@ export interface Field {
   multiline?: boolean
   input?: 'email' | 'tel'
   help?: string
+  /** Photo : clé de l'ancien réglage, affiché tant qu'aucune nouvelle photo n'est choisie. */
+  photo?: 'hero_image' | 'about_image_main' | 'about_image_secondary'
 }
 
 /** Miroir de `ContentKeys.php` côté serveur. */
@@ -47,6 +49,9 @@ export const FIELDS: Record<string, Field> = {
   'contact.email': { label: 'E-mail', shared: true, input: 'email' },
   'contact.whatsapp': { label: 'Numéro WhatsApp', shared: true, input: 'tel', help: 'Avec l’indicatif du pays, par exemple +261 32 00 000 00.' },
   'contact.address': { label: 'Adresse', shared: true },
+  'photo.hero': { label: 'Photo d’accueil', shared: true, photo: 'hero_image', help: 'Format paysage, au moins 1920 pixels de large.' },
+  'photo.aboutMain': { label: 'Grande photo « À propos »', shared: true, photo: 'about_image_main', help: 'Format portrait ou carré.' },
+  'photo.aboutSecondary': { label: 'Petite photo « À propos »', shared: true, photo: 'about_image_secondary' },
 }
 
 /** Valeurs d'origine de ce qui n'est pas dans les fichiers de traduction. */
@@ -113,6 +118,32 @@ export function staleLocales(values: Values, origin: Values): Locale[] {
   if (!values.fr?.trim() || values.fr.trim() === origin.fr) return []
   return (['en', 'it'] as const).filter((locale) => values[locale] === origin[locale])
 }
+
+/** La nouvelle photo, sinon l'ancien réglage, sinon rien (l'illustration). */
+export function pickPhoto(custom: string | undefined, former: string | undefined, urlOf: (file: string) => string) {
+  const value = custom?.trim() || former?.trim()
+  if (!value) return undefined
+  return /^https?:\/\//.test(value) ? value : urlOf(value)
+}
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp']
+
+export function photoProblem(file: { type: string; size: number }): string {
+  if (!PHOTO_TYPES.includes(file.type)) return 'Choisissez une image (JPEG, PNG, GIF, WebP ou BMP).'
+  if (file.size > 10 * 1024 * 1024) return 'Photo trop lourde : 10 Mo maximum.'
+  return ''
+}
+
+export function fitWithin(width: number, height: number, max: number): [number, number] {
+  const ratio = Math.min(1, max / Math.max(width, height))
+  return [Math.round(width * ratio), Math.round(height * ratio)]
+}
+
+/** Un JPEG peut porter sa rotation en métadonnée, que le serveur perd : on le redessine toujours. */
+export const mustRedraw = (file: { type: string; size: number }, width: number, height: number) =>
+  file.type === 'image/jpeg' || file.size > 1.5 * 1024 * 1024 || Math.max(width, height) > 2400
+
+export const shortName = (name: string, extension: string) => `${name.replace(/\.\w+$/, '').slice(0, 60)}.${extension}`
 
 export const telHref = (phone: string) => `tel:${phone.replace(/\(0\)|[^\d+]/g, '')}`
 export const whatsappHref = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`

@@ -15,7 +15,9 @@ interface SmartImageProps {
  * l'illustration de la marque plutôt qu'un rectangle vide ou une icône brisée.
  */
 export default function SmartImage({ src, alt, className = '', loading = 'lazy', pending = false }: SmartImageProps) {
-  const [failed, setFailed] = useState(false);
+  // Retenu par adresse : une photo remplacée doit avoir sa chance
+  const [failedSrc, setFailedSrc] = useState<string>();
+  const failed = !!src && failedSrc === src;
 
   if (pending) {
     return <div className={`bg-sand-100 ${className}`} aria-hidden="true" />;
@@ -31,7 +33,7 @@ export default function SmartImage({ src, alt, className = '', loading = 'lazy',
       alt={alt}
       className={className}
       loading={loading}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
     />
   );
 }

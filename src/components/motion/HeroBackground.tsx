@@ -1,27 +1,31 @@
+import { useState } from 'react';
 import KenBurnsLayer from './KenBurnsLayer';
 import BaobabScene from './BaobabScene';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { useSiteImages } from '../../hooks/useSiteImages';
 
 /**
- * Fond du hero. La photo vient du back-office (Paramètres > Photos du site).
+ * Fond du hero. La photo se choisit sur la page, dans « Modifier le site ».
  * Sans photo, on affiche l'illustration de la marque.
  */
 export default function HeroBackground() {
   const reduced = usePrefersReducedMotion();
   const { images, loading } = useSiteImages();
+  const [failedSrc, setFailedSrc] = useState<string>();
+  const photo = images.hero_image !== failedSrc ? images.hero_image : undefined;
 
   // Pendant le chargement : aplat de marque, pour éviter un flash entre illustration et photo.
-  if (loading) {
+  if (loading && !photo) {
     return <div className="absolute inset-0 bg-ocean-900" aria-hidden="true" />;
   }
 
-  if (images.hero_image) {
+  if (photo) {
     return (
       <>
         <KenBurnsLayer speed={0.35} maxOffset={80} kenBurns={!reduced}>
           <img
-            src={images.hero_image}
+            src={photo}
+            onError={() => setFailedSrc(photo)}
             alt=""
             className="w-full h-full min-h-[100dvh] object-cover object-center"
             loading="eager"

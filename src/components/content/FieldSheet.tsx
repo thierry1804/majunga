@@ -37,7 +37,7 @@ export default function FieldSheet({ name, onClose }: { name: string; onClose: (
   }
 
   return (
-    <Sheet title={field.label} onClose={onClose}>
+    <Sheet title={field.label} onClose={onClose} locked={saving}>
       {(close) => (
         <form onSubmit={(e) => submit(e, close)} className="space-y-4">
           {error && (

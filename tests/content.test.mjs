@@ -30,6 +30,16 @@ eq('lien WhatsApp', c.whatsappHref('+261 32 64 782 91'), 'https://wa.me/26132647
 eq('réponse du serveur acceptée', c.parseContent({ fr: { 'hero.title': 'A' }, '*': { 'contact.phone': '034' } }).fr['hero.title'], 'A')
 eq('réponse inattendue ignorée', [c.parseContent('<html>'), c.parseContent([1]), c.parseContent({ fr: { a: 3 } })], [{}, {}, { fr: {} }])
 
+const url = (f) => `/img/${f}`
+eq('photo : la nouvelle d\'abord', c.pickPhoto('n.webp', 'ancienne.webp', url), '/img/n.webp')
+eq('photo : sinon l\'ancien réglage', [c.pickPhoto(undefined, ' ancienne.webp ', url), c.pickPhoto('', 'https://x.test/a.jpg', url)], ['/img/ancienne.webp', 'https://x.test/a.jpg'])
+eq('photo : sinon l\'illustration', c.pickPhoto(undefined, '', url), undefined)
+eq('les trois photos ont leur ancien réglage', ['photo.hero', 'photo.aboutMain', 'photo.aboutSecondary'].map((k) => c.FIELDS[k]?.photo), ['hero_image', 'about_image_main', 'about_image_secondary'])
+eq('photo trop lourde ou mauvais type : refusée', [!!c.photoProblem({ type: 'image/jpeg', size: 11 * 1024 * 1024 }), !!c.photoProblem({ type: 'application/pdf', size: 10 }), c.photoProblem({ type: 'image/png', size: 2000 })], [true, true, ''])
+eq('grande photo réduite, proportions gardées', [c.fitWithin(4000, 3000, 2400), c.fitWithin(800, 600, 2400)], [[2400, 1800], [800, 600]])
+eq('un JPEG est toujours redressé, même petit', c.mustRedraw({ type: 'image/jpeg', size: 1000 }, 800, 600), true)
+eq('une petite image sans rotation reste telle quelle', [c.mustRedraw({ type: 'image/png', size: 1000 }, 800, 600), c.mustRedraw({ type: 'image/png', size: 2e6 }, 800, 600), c.mustRedraw({ type: 'image/webp', size: 1000 }, 3000, 600)], [false, true, true])
+eq('nom de fichier raccourci', [c.shortName('a'.repeat(300) + '.HEIC.jpg', 'jpg').length, c.shortName('plage.png', 'png')], [64, 'plage.png'])
 eq('chaque champ a un libellé', Object.values(c.FIELDS).filter((f) => !f.label).length, 0)
 const fr = (await import('../src/i18n/locales/fr/translation.json', { with: { type: 'json' } })).default
 eq('chaque texte traduit existe dans les fichiers', Object.entries(c.FIELDS).filter(([k, f]) => !f.shared && typeof c.lookup(fr, k) !== 'string').map(([k]) => k), [])
@@ -37,7 +47,7 @@ eq('chaque texte traduit existe dans les fichiers', Object.entries(c.FIELDS).fil
 const { readFileSync, existsSync } = await import('node:fs')
 const php = '../majunga-bo/src/Content/ContentKeys.php'
 if (existsSync(php)) {
-  const server = [...readFileSync(php, 'utf8').split('public static function exists')[0].matchAll(/'((?:hero|about|trust|footer|contact)\.[\w.]+)'/g)].map((m) => m[1])
+  const server = [...readFileSync(php, 'utf8').split('public static function exists')[0].matchAll(/'((?:hero|about|trust|footer|contact|photo)\.[\w.]+)'/g)].map((m) => m[1])
   eq('mêmes clés que le serveur', Object.keys(c.FIELDS).sort(), server.sort())
 }
 process.exit(fail ? 1 : 0)

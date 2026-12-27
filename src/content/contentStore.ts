@@ -12,6 +12,14 @@ const CACHE_KEY = 'mb.content'
 
 let content: SiteContent = {}
 const listeners = new Set<() => void>()
+/** Vrai une fois la première réponse reçue (ou abandonnée) : avant, on ne montre pas l'ancienne photo. */
+let settled = false
+
+function settle() {
+  if (settled) return
+  settled = true
+  listeners.forEach((listener) => listener())
+}
 
 function apply(next: SiteContent) {
   // Rien de neuf : inutile de redessiner tout le site
@@ -41,18 +49,21 @@ export function startSiteContent() {
     /* cache illisible : ignoré */
   }
   // Serveur muet : on garde la dernière version connue, sinon les textes d'origine
-  refreshSiteContent().catch((error) => console.warn('Contenu du site non chargé:', error))
+  refreshSiteContent()
+    .catch((error) => console.warn('Contenu du site non chargé:', error))
+    .finally(settle)
+  setTimeout(settle, 4000)
 }
 
-export function useSiteContent() {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => content,
-  )
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
 }
+
+export const useSiteContent = () => useSyncExternalStore(subscribe, () => content)
+export const useContentSettled = () => useSyncExternalStore(subscribe, () => settled)
 
 /** Coordonnée ou valeur sans langue : la personnalisée, sinon celle d'origine. */
 export function useShared(key: string, fallback = SHARED_DEFAULTS[key] ?? ''): string {
@@ -61,6 +72,7 @@ export function useShared(key: string, fallback = SHARED_DEFAULTS[key] ?? ''): s
 
 /** Valeurs d'origine d'un champ, par langue (ou sous `*`). */
 export function originOf(key: string): Values {
+  if (FIELDS[key].photo) return { '*': '' }
   if (FIELDS[key].shared) {
     return { '*': SHARED_DEFAULTS[key] ?? lookup(fr, 'footer.address') ?? '' }
   }
