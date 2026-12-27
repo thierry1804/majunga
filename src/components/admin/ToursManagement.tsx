@@ -475,7 +475,7 @@ export default function ToursManagement() {
   if (loading) return <Loading />
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <PageHeader
         title="Circuits"
         action={
@@ -603,7 +603,7 @@ export default function ToursManagement() {
                     required
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                    className="admin-field mt-1"
                   />
                 </div>
 
@@ -616,7 +616,7 @@ export default function ToursManagement() {
                     rows={3}
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                    className="admin-field mt-1"
                   />
                 </div>
 
@@ -631,7 +631,7 @@ export default function ToursManagement() {
                       required
                       value={formData.price}
                       onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                      className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                      className="admin-field mt-1"
                     />
                   </div>
                   <div>
@@ -644,7 +644,7 @@ export default function ToursManagement() {
                       value={formData.duration}
                       onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
                       placeholder="ex: 1 jour, 2 jours"
-                      className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                      className="admin-field mt-1"
                     />
                   </div>
                 </div>
@@ -658,7 +658,7 @@ export default function ToursManagement() {
                     value={formData.highlights}
                     onChange={(e) => setFormData({ ...formData, highlights: e.target.value })}
                     placeholder="Observation des baleines&#10;Plage paradisiaque&#10;Déjeuner traditionnel"
-                    className="mt-1 block w-full border-sand-300 rounded-md shadow-sm focus:ring-ocean-500 focus:border-ocean-500"
+                    className="admin-field mt-1"
                   />
                 </div>
 

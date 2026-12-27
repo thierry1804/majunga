@@ -261,7 +261,7 @@ export default function SettingsManagement() {
           <select
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="mt-1 block w-full rounded-md border-sand-300 shadow-sm focus:border-ocean-500 focus:ring-ocean-500"
+            className="admin-field mt-1"
           >
             <option value="false">Non</option>
             <option value="true">Oui</option>
@@ -273,7 +273,7 @@ export default function SettingsManagement() {
             type="number"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="mt-1 block w-full rounded-md border-sand-300 shadow-sm focus:border-ocean-500 focus:ring-ocean-500"
+            className="admin-field mt-1"
           />
         );
       case 'json':
@@ -282,7 +282,7 @@ export default function SettingsManagement() {
             value={value}
             onChange={(e) => onChange(e.target.value)}
             rows={4}
-            className="mt-1 block w-full rounded-md border-sand-300 shadow-sm focus:border-ocean-500 focus:ring-ocean-500 font-mono text-sm"
+            className="admin-field mt-1 font-mono"
             placeholder='{"key": "value"}'
           />
         );
@@ -292,7 +292,7 @@ export default function SettingsManagement() {
             type="text"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="mt-1 block w-full rounded-md border-sand-300 shadow-sm focus:border-ocean-500 focus:ring-ocean-500"
+            className="admin-field mt-1"
           />
         );
     }
@@ -332,7 +332,7 @@ export default function SettingsManagement() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Paramètres"
         action={
@@ -479,7 +479,7 @@ export default function SettingsManagement() {
                   type="text"
                   value={newSetting.key}
                   onChange={(e) => setNewSetting({ ...newSetting, key: e.target.value })}
-                  className="w-full rounded-md border-sand-300 shadow-sm focus:border-ocean-500 focus:ring-ocean-500"
+                  className="admin-field"
                   placeholder="ex: site_name"
                 />
               </div>
@@ -490,7 +490,7 @@ export default function SettingsManagement() {
                 <select
                   value={newSetting.valueType}
                   onChange={(e) => setNewSetting({ ...newSetting, valueType: e.target.value })}
-                  className="w-full rounded-md border-sand-300 shadow-sm focus:border-ocean-500 focus:ring-ocean-500"
+                  className="admin-field"
                 >
                   <option value="string">String</option>
                   <option value="boolean">Boolean</option>
@@ -516,7 +516,7 @@ export default function SettingsManagement() {
                   value={newSetting.description}
                   onChange={(e) => setNewSetting({ ...newSetting, description: e.target.value })}
                   rows={3}
-                  className="w-full rounded-md border-sand-300 shadow-sm focus:border-ocean-500 focus:ring-ocean-500"
+                  className="admin-field"
                   placeholder="Description du paramètre"
                 />
               </div>
@@ -527,7 +527,7 @@ export default function SettingsManagement() {
                 <select
                   value={newSetting.category}
                   onChange={(e) => setNewSetting({ ...newSetting, category: e.target.value })}
-                  className="w-full rounded-md border-sand-300 shadow-sm focus:border-ocean-500 focus:ring-ocean-500"
+                  className="admin-field"
                 >
                   <option value="general">Général</option>
                   <option value="system">Système</option>
