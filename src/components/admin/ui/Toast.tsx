@@ -11,7 +11,7 @@ const ToastContext = createContext<(toast: ToastMessage) => void>(() => {})
 export const useToast = () => useContext(ToastContext)
 
 /** Un message à la fois, au-dessus de la barre de navigation : 6 secondes, ou jusqu'à fermeture pour une erreur. */
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({ children, raised }: { children: ReactNode; raised?: boolean }) {
   const [toast, setToast] = useState<(ToastMessage & { key: number }) | null>(null)
   const show = useCallback((next: ToastMessage) => setToast({ ...next, key: Date.now() }), [])
 
@@ -25,7 +25,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 lg:bottom-6"
+        className={`pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 ${raised ? '' : 'lg:bottom-6'}`}
         role="status"
         aria-live="polite"
       >

@@ -1,15 +1,9 @@
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
-import { BookingSelectionProvider } from './contexts/BookingSelectionContext';
-import Navbar from './components/layout/Navbar';
-import HeroSection from './components/sections/HeroSection';
-import AboutSection from './components/sections/AboutSection';
-import ToursSection from './components/sections/ToursSection';
-import ShuttleSection from './components/sections/ShuttleSection';
-import BookingSection from './components/sections/BookingSection';
-import Footer from './components/layout/Footer';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import ResetPasswordPage from './components/auth/ResetPasswordPage';
+import Landing from './components/Landing';
+import ContentEditor from './components/content/ContentEditor';
 import AdminLayout from './components/admin/AdminLayout';
 import Dashboard from './components/admin/Dashboard';
 import ToursManagement from './components/admin/ToursManagement';
@@ -19,10 +13,6 @@ import SettingsManagement from './components/admin/SettingsManagement';
 import UsersManagement from './components/admin/UsersManagement';
 import MaintenancePage from './components/MaintenancePage';
 import { useMaintenanceMode } from './hooks/useMaintenanceMode';
-import TrustBar from './components/sections/TrustBar';
-import SectionDivider from './components/motion/SectionDivider';
-import SkipLink from './components/layout/SkipLink';
-import ScrollProgress from './components/motion/ScrollProgress';
 
 function AppContent() {
   const { isMaintenanceMode, loading, maintenanceMessage } = useMaintenanceMode();
@@ -37,27 +27,7 @@ function AppContent() {
     <Routes>
       {/* Route publique */}
       <Route path="/" element={
-        <BookingSelectionProvider>
-        <div className="min-h-screen bg-sand-50">
-          <SkipLink />
-          <ScrollProgress />
-          <div className="grain-overlay" aria-hidden="true" />
-          <Navbar />
-          <main id="main-content">
-            <HeroSection />
-            <SectionDivider tone="hero-to-sand" />
-            <TrustBar />
-            <AboutSection />
-            <SectionDivider tone="sand-to-white" />
-            <ToursSection />
-            <SectionDivider tone="sand-to-sand-light" />
-            <ShuttleSection />
-            <SectionDivider tone="sand-light-to-white" />
-            <BookingSection />
-          </main>
-          <Footer />
-        </div>
-        </BookingSelectionProvider>
+        <Landing />
       } />
 
         {/* Route de réinitialisation de mot de passe */}
@@ -71,6 +41,12 @@ function AppContent() {
             </AdminLayout>
           </ProtectedRoute>
         } />
+        <Route path="/admin/contenu" element={
+          <ProtectedRoute requireEditor>
+            <ContentEditor />
+          </ProtectedRoute>
+        } />
+
         <Route path="/admin/tours" element={
           <ProtectedRoute requireEditor>
             <AdminLayout>

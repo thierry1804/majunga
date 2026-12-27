@@ -30,7 +30,7 @@ export default function ToursSection() {
         setTours(toursData);
         setError(null);
       } catch (err) {
-        setError(t('tours.loadingError'));
+        setError('tours.loadingError');
         console.error('Error fetching tours:', err);
       } finally {
         setLoading(false);
@@ -38,7 +38,7 @@ export default function ToursSection() {
     };
 
     loadTours();
-  }, [t]);
+  }, []);
 
   const handleTourClick = (tour: Tour) => {
     setSelectedTour(tour);
@@ -81,7 +81,7 @@ export default function ToursSection() {
           </div>
         ) : error ? (
           <div className="text-center py-12">
-            <p className="text-terracotta-600 mb-4">{error}</p>
+            <p className="text-terracotta-600 mb-4">{t(error)}</p>
             <Button onClick={() => window.location.reload()}>{t('tours.retry')}</Button>
           </div>
         ) : tours.length === 0 ? (
