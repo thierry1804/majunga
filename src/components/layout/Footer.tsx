@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import Button from '../ui/Button';
 import { useContext } from 'react';
-import { anchorOf, heroFirst } from '../../layout/layout';
+import { anchorOf, heroFirst, hideClassFor } from '../../layout/layout';
 import { useSections } from '../../layout/layoutStore';
 import Editable, { EditContext } from '../../content/Editable';
 import { useShared, useSiteContent } from '../../content/contentStore';
@@ -79,7 +79,7 @@ export default function Footer() {
             </p>
             <ul className="space-y-2.5">
               {quickLinks.map((link) => (
-                <li key={link.href}>
+                <li key={link.href} className={hideClassFor(sections, link.href) || undefined}>
                   <a
                     href={link.href}
                     className="text-sm text-sand-200/75 hover:text-sand-50 transition-colors"

@@ -16,9 +16,18 @@ import {
   Locale,
   Section,
   Texts,
+  ALLOWED,
+  INK,
+  Style,
   addElement,
   canSetColumns,
   anchorOf,
+  isFree,
+  labelOf,
+  lowContrast,
+  restyle,
+  tooClose,
+  underVeil,
   duplicate,
   duplicateElement,
   isLink,
@@ -32,6 +41,7 @@ import {
   updateElement,
 } from '../../layout/layout'
 import RichEditor from '../content/RichEditor'
+import { ColourField, Steps, Warning, choice } from './StyleControls'
 
 export interface Selection {
   section: string
@@ -40,7 +50,7 @@ export interface Selection {
 
 interface Props {
   sections: Section[]
-  section: FreeSection
+  section: Section
   element?: Element
   /** Change après Annuler / Rétablir : l'éditeur de texte doit se recharger. */
   epoch: number
@@ -53,8 +63,6 @@ interface Props {
 
 const LANGUAGES: Record<Locale, string> = { fr: 'Français', en: 'English', it: 'Italiano' }
 const secondary = 'flex min-h-11 items-center gap-2 rounded-lg border border-sand-300 bg-white px-3 text-sm font-medium text-ink disabled:opacity-40'
-const choice = (on: boolean) =>
-  `min-h-11 flex-1 rounded-lg border px-3 text-sm font-semibold ${on ? 'border-ocean-600 bg-ocean-600 text-sand-50' : 'border-sand-300 bg-white text-ink'}`
 
 /** Un aperçu du contenu, pour reconnaître l'élément dans la liste. */
 function excerpt(e: Element) {
@@ -65,7 +73,9 @@ function excerpt(e: Element) {
   return ''
 }
 
-function Row({ element, column, index, last, onChange, onSelect, section }: Props & { element: Element; column: number; index: number; last: boolean }) {
+type FreeProps = Props & { section: FreeSection }
+
+function Row({ element, column, index, last, onChange, onSelect, section }: FreeProps & { element: Element; column: number; index: number; last: boolean }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: element.id })
   const name = ELEMENTS[element.type]
 
@@ -102,7 +112,7 @@ function Row({ element, column, index, last, onChange, onSelect, section }: Prop
   )
 }
 
-function Column(props: Props & { column: number }) {
+function Column(props: FreeProps & { column: number }) {
   const { section, column, onChange, onSelect } = props
   const elements = section.columns[column]
   const many = section.columns.length > 1
@@ -154,7 +164,7 @@ function Column(props: Props & { column: number }) {
   )
 }
 
-function SectionSettings(props: Props) {
+function SectionSettings(props: FreeProps) {
   const { sections, section, onChange, onSelect } = props
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -220,6 +230,7 @@ function SectionSettings(props: Props) {
           <Column key={column} {...props} column={column} />
         ))}
       </DndContext>
+      <Appearance {...props} />
       <div className="flex flex-wrap gap-2 border-t border-sand-300 pt-3">
         <button type="button" className={secondary} disabled={full} onClick={() => onChange((s) => duplicate(s, section.id))}>
           <Copy className="h-4 w-4" aria-hidden="true" />
@@ -237,6 +248,96 @@ function SectionSettings(props: Props) {
           Supprimer la section
         </button>
       </div>
+    </div>
+  )
+}
+
+/** Fond, marges et appareils d'une section. */
+function Appearance({ section, onChange, onUpload }: Props) {
+  const target = isFree(section) ? 'free' : section.id === 'hero' || section.id === 'booking' ? section.id : 'block'
+  const has = (key: keyof Style) => ALLOWED[target].keys.includes(key)
+  const style = section.style ?? {}
+  const set = (patch: Style, tag?: string) => onChange((s) => restyle(s, section.id, patch), tag && `${section.id}-${tag}`)
+  const text = style.color ?? (style.image ? '#ffffff' : INK)
+  // Les blocs du site écrivent aussi en encre claire : c'est elle qu'on vérifie
+  const unreadable = isFree(section)
+    ? !!(style.bg || style.color || style.image) && lowContrast(text, style.image ? underVeil(text) : (style.bg ?? '#ffffff'))
+    : !!style.bg && lowContrast('#5c5349', style.bg)
+
+  return (
+    <div className="space-y-4 border-t border-sand-300 pt-3">
+      <h3 className="text-sm font-semibold text-ink-muted">Apparence</h3>
+      {has('bg') && <ColourField label="Couleur de fond" value={style.bg} onChange={(bg, dragging) => set({ bg }, dragging ? 'bg' : undefined)} />}
+      {has('color') && <ColourField label="Couleur du texte" value={style.color} onChange={(color, dragging) => set({ color }, dragging ? 'color' : undefined)} />}
+      {unreadable && <Warning>{isFree(section) ? 'Le texte se lit mal sur ce fond.' : 'Les textes de ce bloc restent foncés : ils se lisent mal sur ce fond.'}</Warning>}
+      {has('image') && (
+        <div>
+          <p className="field-label mb-1">Image de fond</p>
+          <ImageField file={style.image ?? ''} onFile={(image) => set({ image })} onUpload={onUpload} onRemove={() => set({ image: undefined })} />
+          {style.image && <p className="mt-1 text-xs text-ink-muted">Un voile est ajouté pour que le texte reste lisible.</p>}
+        </div>
+      )}
+      {has('space') && (
+        <Steps
+          label="Marges en haut et en bas"
+          value={style.space}
+          options={[['none', 'Aucune'], ['s', 'Petites'], [undefined, 'D’origine'], ['l', 'Grandes'], ['xl', 'Très grandes']]}
+          onChange={(space) => set({ space })}
+        />
+      )}
+      {has('hide') ? (
+        <Steps
+          label="Visible"
+          value={style.hide}
+          options={[[undefined, 'Partout'], ['phone', 'Pas sur téléphone'], ['desktop', 'Pas sur ordinateur']]}
+          onChange={(hide) => set({ hide })}
+        />
+      ) : (
+        <p className="text-xs text-ink-muted">La réservation reste affichée sur tous les appareils.</p>
+      )}
+    </div>
+  )
+}
+
+/** Couleur, police, alignement et taille d'un élément. */
+function ElementAppearance({ element, section, onChange }: Props & { element: Element }) {
+  const allowed = ALLOWED[element.type]
+  if (!allowed) return null
+  const has = (key: keyof Style) => allowed.keys.includes(key)
+  const style = element.style ?? {}
+  const set = (patch: Style, tag?: string) => onChange((s) => restyle(s, element.id, patch), tag && `${element.id}-${tag}`)
+  const sectionText = section.style?.color ?? (section.style?.image ? '#ffffff' : INK)
+  const background = section.style?.image ? underVeil(sectionText) : (section.style?.bg ?? '#ffffff')
+  const written = element.type === 'title' || element.type === 'text'
+  const unreadable = written && !!(style.color || section.style?.image) && lowContrast(style.color ?? sectionText, background)
+  // Sur une image, le fond sous le bouton varie : on ne juge pas
+  const blends = element.type === 'button' && !section.style?.image && tooClose(style.color ?? '#145555', background)
+  const sizes: [Style['size'], string][] =
+    element.type === 'text'
+      ? [['s', 'Petit'], [undefined, 'Normal'], ['l', 'Grand']]
+      : element.type === 'image'
+        ? [['s', 'Un tiers'], ['m', 'Deux tiers'], [undefined, 'Pleine']]
+        : [[undefined, 'Normal'], ['l', 'Grand']]
+
+  return (
+    <div className="space-y-4 border-t border-sand-300 pt-3">
+      <h3 className="text-sm font-semibold text-ink-muted">Apparence</h3>
+      {has('color') && (
+        <ColourField
+          label={element.type === 'button' ? 'Couleur du bouton' : 'Couleur du texte'}
+          value={style.color}
+          onChange={(color, dragging) => set({ color }, dragging ? 'color' : undefined)}
+        />
+      )}
+      {unreadable && <Warning>Le texte se lit mal sur ce fond.</Warning>}
+      {blends && <Warning>Le bouton se distingue mal du fond.</Warning>}
+      {has('font') && (
+        <Steps label="Police" value={style.font} options={[[undefined, 'D’origine'], ['display', 'Fraunces'], ['sans', 'DM Sans']]} onChange={(font) => set({ font })} />
+      )}
+      {has('align') && (
+        <Steps label="Alignement" value={style.align} options={[[undefined, 'Gauche'], ['center', 'Centre'], ['right', 'Droite']]} onChange={(align) => set({ align })} />
+      )}
+      {has('size') && <Steps label="Taille" value={style.size} options={sizes} onChange={(size) => set({ size })} />}
     </div>
   )
 }
@@ -292,7 +393,7 @@ function LinkField({ link, sections, onLink }: { link: string; sections: Section
   )
 }
 
-function ImageField({ file, onFile, onUpload }: { file: string; onFile: (file: string) => void; onUpload: Props['onUpload'] }) {
+function ImageField({ file, onFile, onUpload, onRemove }: { file: string; onFile: (file: string) => void; onUpload: Props['onUpload']; onRemove?: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -324,12 +425,19 @@ function ImageField({ file, onFile, onUpload }: { file: string; onFile: (file: s
         {busy ? 'Envoi en cours…' : file ? 'Remplacer' : 'Choisir une image'}
         <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={pick} />
       </label>
+      {onRemove && file && (
+        <button type="button" onClick={onRemove} className={secondary}>
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          Retirer l’image
+        </button>
+      )}
       {error && <p role="alert" className="rounded-lg bg-terracotta-50 p-3 text-sm text-ink">{error}</p>}
     </div>
   )
 }
 
-function ElementSettings({ element, sections, epoch, readOnly, onChange, onSelect, onUpload, section }: Props & { element: Element }) {
+function ElementSettings(props: Props & { element: Element }) {
+  const { element, sections, epoch, readOnly, onChange, onSelect, onUpload, section } = props
   const [locale, setLocale] = useState<Locale>('fr')
   const [tooLong, setTooLong] = useState(false)
   const patch = (value: object, tag?: string) => onChange((s) => updateElement(s, element.id, value), tag)
@@ -363,9 +471,9 @@ function ElementSettings({ element, sections, epoch, readOnly, onChange, onSelec
         <>
           {line('text', element.text, 'Titre')}
           <div className="flex gap-1" role="group" aria-label="Taille">
-            {(['large', 'small'] as const).map((size) => (
+            {(['xl', 'large', 'small'] as const).map((size) => (
               <button key={size} type="button" aria-pressed={element.size === size} onClick={() => patch({ size })} className={choice(element.size === size)}>
-                {size === 'large' ? 'Grand' : 'Petit'}
+                {{ xl: 'Très grand', large: 'Grand', small: 'Petit' }[size]}
               </button>
             ))}
           </div>
@@ -406,6 +514,7 @@ function ElementSettings({ element, sections, epoch, readOnly, onChange, onSelec
           ))}
         </div>
       )}
+      <ElementAppearance {...props} />
       <div className="flex flex-wrap gap-2 border-t border-sand-300 pt-3">
         <button type="button" className={secondary} onClick={() => onChange((s) => duplicateElement(s, element.id))}>
           <Copy className="h-4 w-4" aria-hidden="true" />
@@ -427,25 +536,31 @@ function ElementSettings({ element, sections, epoch, readOnly, onChange, onSelec
   )
 }
 
-/** Panneau de droite : la section libre choisie, ou l'un de ses éléments. */
+/** Panneau de droite : la section choisie, ou l'un des éléments d'une section libre. */
 export default function Inspector(props: Props) {
   const { element, section, readOnly, onSelect } = props
 
   return (
-    <aside aria-label="Réglages" className="w-80 shrink-0 overflow-y-auto border-l border-sand-300 bg-sand-50 p-3 xl:w-96">
+    <aside aria-label="Réglages" className="relative w-80 shrink-0 overflow-y-auto border-l border-sand-300 bg-sand-50 p-3 xl:w-96">
       <div className="mb-3 flex items-center gap-2">
         {element && (
           <button type="button" className="admin-icon-button" onClick={() => onSelect({ section: section.id })} aria-label="Retour à la section">
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
         )}
-        <h2 className="flex-1 text-sm font-semibold text-ink">{element ? ELEMENTS[element.type] : 'Section libre'}</h2>
+        <h2 className="flex-1 text-sm font-semibold text-ink">{element ? ELEMENTS[element.type] : isFree(section) ? 'Section libre' : labelOf(section)}</h2>
         <button type="button" className="admin-icon-button" onClick={() => onSelect(null)} aria-label="Fermer les réglages">
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
       <fieldset disabled={readOnly} className="min-w-0">
-        {element ? <ElementSettings key={element.id} {...props} element={element} /> : <SectionSettings {...props} />}
+        {element ? (
+          <ElementSettings key={element.id} {...props} element={element} />
+        ) : isFree(section) ? (
+          <SectionSettings key={section.id} {...props} section={section} />
+        ) : (
+          <Appearance {...props} />
+        )}
       </fieldset>
     </aside>
   )

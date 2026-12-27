@@ -1,11 +1,12 @@
 /** Sections libres : colonnes et éléments. Miroir de `LayoutRules.php`, sans React ni réseau. */
 import type { Section } from './layout'
+import { Style, parseStyle } from './style'
 
 export type Locale = 'fr' | 'en' | 'it'
 export type Texts = Partial<Record<Locale, string>>
 
-export type Element = { id: string } & (
-  | { type: 'title'; size: 'large' | 'small'; text: Texts }
+export type Element = { id: string; style?: Style } & (
+  | { type: 'title'; size: 'xl' | 'large' | 'small'; text: Texts }
   | { type: 'text'; html: Texts }
   | { type: 'image'; file: string; alt: Texts }
   | { type: 'button'; label: Texts; link: string }
@@ -19,6 +20,7 @@ export interface FreeSection {
   type: 'free'
   hidden: boolean
   columns: Element[][]
+  style?: Style
 }
 
 export const ELEMENTS: Record<ElementType, string> = {
@@ -71,7 +73,7 @@ function parseElement(value: unknown): Element | null {
   if (!e || typeof id !== 'string' || !/^e[a-z0-9]{8}$/.test(id)) return null
   switch (e.type) {
     case 'title':
-      return { id, type: 'title', size: e.size === 'small' ? 'small' : 'large', text: texts(e.text) }
+      return { id, type: 'title', size: e.size === 'small' || e.size === 'xl' ? e.size : 'large', text: texts(e.text) }
     case 'text':
       return { id, type: 'text', html: texts(e.html) }
     case 'image':
@@ -87,9 +89,15 @@ function parseElement(value: unknown): Element | null {
   }
 }
 
+function parseStyled(value: unknown): Element | null {
+  const element = parseElement(value)
+  const style = element && parseStyle((value as { style?: unknown }).style, element.type)
+  return element && style ? { ...element, style } : element
+}
+
 export function parseColumns(value: unknown): Element[][] | null {
   if (!Array.isArray(value) || !value.length) return null
-  return value.slice(0, LIMITS.columns).map((column) => (Array.isArray(column) ? column.flatMap((e) => parseElement(e) ?? []) : []))
+  return value.slice(0, LIMITS.columns).map((column) => (Array.isArray(column) ? column.flatMap((e) => parseStyled(e) ?? []) : []))
 }
 
 // ——— Modifications ———

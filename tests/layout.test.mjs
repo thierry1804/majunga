@@ -84,6 +84,31 @@ eq('la frappe s\'annule en une fois', c.undo(typed).present, '')
 eq('un autre champ repart', c.undo(c.commit(typed, 'abc', 'autre')).present, 'ab')
 eq('après annulation, la frappe repart', c.undo(c.commit(c.undo(typed), 'z', 'titre')).present, '')
 
+// Réglages de style
+const styled = (id, style, base = c.DEFAULT_SECTIONS) => base.map((s) => (s.id === id ? { ...s, style } : s))
+const about = { bg: '#062626', space: 'xl', hide: 'phone' }
+eq('style d\'un bloc relu', read(styled('about', about))[2].style, about)
+eq('réglages douteux ou interdits écartés', [read(styled('tours', { bg: 'red', space: '9px', css: 'x', color: '#000000' }))[3].style, read(styled('booking', { hide: 'phone' }))[5].style, read(styled('hero', { bg: '#ffffff' }))[0].style], [undefined, undefined, undefined])
+const title = el(1, 'title', { size: 'xl', text: { fr: 'T' }, style: { color: '#c45c3e', font: 'sans', align: 'center', size: 'l' } })
+const readTitle = read([...c.DEFAULT_SECTIONS, { ...free, style: { image: '../x', color: '#ffffff' }, columns: [[title]] }]).at(-1)
+eq('section libre et élément stylés relus', [readTitle.style, readTitle.columns[0][0].size, readTitle.columns[0][0].style], [{ color: '#ffffff' }, 'xl', { color: '#c45c3e', font: 'sans', align: 'center' }])
+eq('régler une section puis revenir à l\'origine', [c.restyle(c.DEFAULT_SECTIONS, 'tours', { bg: '#ffffff' })[3].style, 'style' in c.restyle(styled('tours', { bg: '#ffffff' }), 'tours', { bg: undefined })[3]], [{ bg: '#ffffff' }, false])
+eq('régler un élément', c.restyle(withFree, 'e00000001', { align: 'right' }).at(-1).columns[0][0].style, { align: 'right' })
+eq('contraste', [c.lowContrast('#2a2520', '#ffffff'), c.lowContrast('#2a2520', '#062626'), c.lowContrast('#ffffff', '#062626')], [false, true, false])
+eq('voile selon le texte', [c.veil('#ffffff').startsWith('rgba(6'), c.veil('#2a2520').startsWith('rgba(255')], [true, true])
+eq('classes par appareil', [c.hideClass({ hide: 'phone' }), c.hideClass({ hide: 'desktop' }), c.hideClass(undefined), c.hideClassFor(styled('tours', { hide: 'phone' }), '#tours'), c.hideClassFor(c.DEFAULT_SECTIONS, '#tours')], ['max-md:hidden', 'md:hidden', '', 'max-md:hidden', ''])
+eq('vagues : suivent le fond choisi', tones(styled('tours', { bg: '#f5ede0' })), ['hero-to-sand>trust', 'sand-light-to-white>booking'])
+eq('pas de vague près d\'une section masquée sur un appareil', tones(styled('tours', { hide: 'phone' })), ['hero-to-sand>trust', 'sand-light-to-white>booking'])
+eq('accueil masqué sur un appareil : menu opaque', c.heroFirst(styled('hero', { hide: 'phone' })), false)
+
+// Lisibilité sur une image, boutons, bandes vides
+eq('sur une image : texte comparé au voile', [c.lowContrast('#2a2520', c.underVeil('#ffffff')), c.lowContrast('#ffffff', c.underVeil('#ffffff')), c.lowContrast('#c45c3e', c.underVeil('#c45c3e'))], [true, false, true])
+eq('bouton fondu dans le fond', [c.tooClose('#145555', '#145555'), c.tooClose('#145555', '#ffffff')], [true, false])
+const onlyTours = { ...free, columns: [[el(1, 'button', { label: { fr: 'a' }, link: '#tours' }), el(2, 'spacer', { size: 'm' })]] }
+eq('section réduite à un bouton vers une section masquée sur téléphone : masquée avec elle', c.sectionClass(onlyTours, styled('tours', { hide: 'phone' })), 'max-md:hidden')
+eq('avec un autre contenu : elle reste', c.sectionClass({ ...free, columns: [[onlyTours.columns[0][0], el(3, 'divider')]] }, styled('tours', { hide: 'phone' })), '')
+eq('son propre réglage s\'ajoute', c.sectionClass({ ...onlyTours, style: { hide: 'desktop' } }, styled('tours', { hide: 'phone' })), 'max-md:hidden md:hidden')
+
 const { readFileSync, existsSync } = await import('node:fs')
 const php = '../majunga-bo/src/Content/LayoutRules.php'
 if (existsSync(php)) {

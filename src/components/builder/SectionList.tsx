@@ -40,9 +40,13 @@ function Item({ section, index, sections, onChange, onShow, selected }: Props & 
         className="min-h-11 min-w-0 flex-1 break-words text-left text-sm font-medium text-ink"
       >
         <span className={section.hidden ? 'text-ink-muted line-through' : ''}>{label}</span>
-        {(section.hidden || isFree(section)) && (
+        {(section.hidden || section.style?.hide || isFree(section)) && (
           <span className="block text-xs font-normal text-ink-muted">
-            {section.hidden ? 'Masquée' : isFree(section) && `Section libre · ${section.columns.length} col.`}
+            {section.hidden
+              ? 'Masquée'
+              : section.style?.hide
+                ? `Pas sur ${section.style.hide === 'phone' ? 'téléphone' : 'ordinateur'}`
+                : isFree(section) && `Section libre · ${section.columns.length} col.`}
           </span>
         )}
       </button>
