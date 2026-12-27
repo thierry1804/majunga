@@ -1,16 +1,13 @@
 import { ChangeEvent, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
 import { FIELDS, photoProblem } from '../../content/content'
-import { currentValues, isCustomised, resetField, saveField } from '../../content/contentStore'
+import { isCustomised, resetField, saveField } from '../../content/contentStore'
 import { preparePhoto } from '../../content/preparePhoto'
-import { deleteImage, uploadImage } from '../../api/madabookingApi'
+import { uploadImage } from '../../api/madabookingApi'
 import { useSiteImages } from '../../hooks/useSiteImages'
 import Button from '../ui/Button'
 import Sheet from '../admin/ui/Sheet'
 import { useToast } from '../admin/ui/Toast'
-
-/** Nettoyage d'un fichier devenu inutile : sans conséquence si le serveur refuse. */
-const discard = (file?: string) => file && deleteImage(file).catch((err) => console.warn('Photo non supprimée:', err))
 
 export default function PhotoSheet({ name, onClose }: { name: string; onClose: () => void }) {
   const field = FIELDS[name]
@@ -42,31 +39,20 @@ export default function PhotoSheet({ name, onClose }: { name: string; onClose: (
     const problem = photoProblem(file)
     if (problem) return setError(problem)
 
+    // Les anciens fichiers restent sur le serveur : des visiteurs peuvent encore les avoir en mémoire,
+    // et une réponse perdue ne doit jamais faire supprimer la photo en ligne.
     await run(
       async () => {
-        const previous = currentValues(name)['*']
         const { filename } = await uploadImage(await preparePhoto(file))
-        try {
-          await saveField(name, { '*': filename })
-        } catch (err) {
-          await discard(filename)
-          throw err
-        }
-        await discard(previous)
+        await saveField(name, { '*': filename })
       },
       close,
       'Photo en ligne sur le site',
     )
   }
 
-  const reset = async () => {
-    const previous = currentValues(name)['*']
-    await resetField(name)
-    await discard(previous)
-  }
-
   return (
-    <Sheet title={field.label} onClose={onClose}>
+    <Sheet title={field.label} onClose={onClose} locked={busy}>
       {(close) => (
         <div className="space-y-4">
           {error && (
@@ -98,7 +84,7 @@ export default function PhotoSheet({ name, onClose }: { name: string; onClose: (
               fullWidth
               type="button"
               disabled={busy}
-              onClick={() => run(reset, close, 'Photo d’origine remise')}
+              onClick={() => run(() => resetField(name), close, 'Photo d’origine remise')}
             >
               Remettre la photo d’origine
             </Button>

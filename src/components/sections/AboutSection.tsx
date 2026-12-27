@@ -38,7 +38,7 @@ export default function AboutSection() {
           <RevealOnScroll className="lg:col-span-7 order-1 lg:order-2" delay={80} y={40} scale={0.98}>
             <div className="grid grid-cols-12 gap-3 md:gap-4">
               <ParallaxLayer
-                className="col-span-8 row-span-2 overflow-hidden rounded-xl"
+                className="relative col-span-8 row-span-2 overflow-hidden rounded-xl"
                 speed={0.12}
                 maxOffset={24}
               >
@@ -51,7 +51,7 @@ export default function AboutSection() {
                 <EditablePhoto k="photo.aboutMain" className="bottom-8 left-3" />
               </ParallaxLayer>
               <ParallaxLayer
-                className="col-span-4 overflow-hidden rounded-xl"
+                className="relative col-span-4 overflow-hidden rounded-xl"
                 speed={-0.08}
                 maxOffset={18}
               >

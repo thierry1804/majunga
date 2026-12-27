@@ -7,6 +7,8 @@ const EXIT_MS = 220
 interface SheetProps {
   title: string
   onClose: () => void
+  /** Un envoi est en cours : la personne ne peut pas refermer, pour voir le résultat. */
+  locked?: boolean
   /** `close` referme avec l'animation. */
   children: (close: () => void) => ReactNode
 }
@@ -15,7 +17,7 @@ interface SheetProps {
  * Panneau qui monte du bas sur téléphone (fenêtre latérale sur ordinateur). <dialog> retient le focus
  * et gère Échap ; sur téléphone on le ferme aussi en tirant son en-tête vers le bas.
  */
-export default function Sheet({ title, onClose, children }: SheetProps) {
+export default function Sheet({ title, onClose, locked, children }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const drag = useRef<{ start: number; y: number; t: number; velocity: number } | null>(null)
   const [shown, setShown] = useState(false)
@@ -32,6 +34,11 @@ export default function Sheet({ title, onClose, children }: SheetProps) {
   const close = () => {
     setShown(false)
     window.setTimeout(onClose, EXIT_MS)
+  }
+
+  /** Fermeture demandée par la personne (et non après un enregistrement réussi). */
+  const dismiss = () => {
+    if (!locked) close()
   }
 
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
@@ -61,7 +68,7 @@ export default function Sheet({ title, onClose, children }: SheetProps) {
     dialog.style.transition = ''
     dialog.style.transform = ''
     // La vitesse du doigt compte : un petit geste vif ferme aussi
-    if (d.y - d.start + d.velocity * 150 > 110) close()
+    if (d.y - d.start + d.velocity * 150 > 110) dismiss()
   }
 
   return (
@@ -72,9 +79,9 @@ export default function Sheet({ title, onClose, children }: SheetProps) {
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
-        close()
+        dismiss()
       }}
-      onClick={(e) => e.target === ref.current && close()}
+      onClick={(e) => e.target === ref.current && dismiss()}
     >
       <div className="flex max-h-[inherit] flex-col lg:h-full">
         <header
@@ -87,7 +94,7 @@ export default function Sheet({ title, onClose, children }: SheetProps) {
           <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-sand-300 lg:hidden" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-ink">{title}</h2>
-            <button type="button" onClick={close} aria-label="Fermer" className="admin-icon-button -mr-2">
+            <button type="button" onClick={dismiss} disabled={locked} aria-label="Fermer" className="admin-icon-button -mr-2">
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>

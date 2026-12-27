@@ -139,6 +139,12 @@ export function fitWithin(width: number, height: number, max: number): [number, 
   return [Math.round(width * ratio), Math.round(height * ratio)]
 }
 
+/** Un JPEG peut porter sa rotation en métadonnée, que le serveur perd : on le redessine toujours. */
+export const mustRedraw = (file: { type: string; size: number }, width: number, height: number) =>
+  file.type === 'image/jpeg' || file.size > 1.5 * 1024 * 1024 || Math.max(width, height) > 2400
+
+export const shortName = (name: string, extension: string) => `${name.replace(/\.\w+$/, '').slice(0, 60)}.${extension}`
+
 export const telHref = (phone: string) => `tel:${phone.replace(/\(0\)|[^\d+]/g, '')}`
 export const whatsappHref = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`
 
