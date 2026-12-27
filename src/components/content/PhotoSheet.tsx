@@ -47,7 +47,7 @@ export default function PhotoSheet({ name, onClose }: { name: string; onClose: (
         await saveField(name, { '*': filename })
       },
       close,
-      'Photo en ligne sur le site',
+      'Photo enregistrée dans le brouillon',
     )
   }
 
@@ -84,7 +84,7 @@ export default function PhotoSheet({ name, onClose }: { name: string; onClose: (
               fullWidth
               type="button"
               disabled={busy}
-              onClick={() => run(() => resetField(name), close, 'Photo d’origine remise')}
+              onClick={() => run(() => resetField(name), close, 'Photo d’origine remise dans le brouillon')}
             >
               Remettre la photo d’origine
             </Button>

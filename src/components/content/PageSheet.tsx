@@ -73,7 +73,7 @@ export default function PageSheet({ name, onClose }: { name: string; onClose: ()
               Voici votre texte non enregistré.
               {conflicts.length > 0 && (
                 <strong role="alert" className="mt-1 block text-terracotta-600">
-                  Quelqu’un a modifié le texte en ligne depuis ({conflicts.map((l) => LANGUAGES[l]).join(', ')}).
+                  Quelqu’un a modifié ce texte depuis ({conflicts.map((l) => LANGUAGES[l]).join(', ')}).
                   Enregistrer le remplacera par le vôtre.
                 </strong>
               )}
@@ -88,7 +88,7 @@ export default function PageSheet({ name, onClose }: { name: string; onClose: ()
                   setVersion(version + 1)
                 }}
               >
-                Revenir au texte en ligne
+                Revenir au texte enregistré
               </button>
             </div>
           )}
@@ -118,7 +118,7 @@ export default function PageSheet({ name, onClose }: { name: string; onClose: ()
             fullWidth
             isLoading={saving}
             disabled={!changed}
-            onClick={() => run(() => saveField(name, changesFor(values, before, originOf(name))), close, 'Enregistré, visible sur le site')}
+            onClick={() => run(() => saveField(name, changesFor(values, before, originOf(name))), close, 'Enregistré dans le brouillon')}
           >
             Enregistrer
           </Button>
@@ -129,7 +129,7 @@ export default function PageSheet({ name, onClose }: { name: string; onClose: ()
               size="lg"
               fullWidth
               disabled={saving}
-              onClick={() => (erasing ? run(() => resetField(name), close, 'Page retirée du site') : setErasing(true))}
+              onClick={() => (erasing ? run(() => resetField(name), close, 'Page retirée du brouillon') : setErasing(true))}
             >
               {erasing ? 'Confirmer : effacer les trois langues' : 'Retirer la page'}
             </Button>

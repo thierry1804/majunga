@@ -38,7 +38,7 @@ export default function FieldSheet({ name, onClose }: { name: string; onClose: (
       values[l]?.trim() ? lostPlaceholders(values[l]!, origin[l] ?? '') : [],
     )
     if (lost.length) return setError(`Gardez ${[...new Set(lost)].join(' et ')} : le site y met la bonne valeur.`)
-    run(() => saveField(name, changesFor(values, before, origin)), close, 'Enregistré, visible sur le site')
+    run(() => saveField(name, changesFor(values, before, origin)), close, 'Enregistré dans le brouillon')
   }
 
   return (
@@ -82,7 +82,7 @@ export default function FieldSheet({ name, onClose }: { name: string; onClose: (
             Enregistrer
           </Button>
           {isCustomised(name) && (
-            <Button variant="ghost" size="lg" fullWidth type="button" disabled={saving} onClick={() => run(() => resetField(name), close, 'Texte d’origine remis')}>
+            <Button variant="ghost" size="lg" fullWidth type="button" disabled={saving} onClick={() => run(() => resetField(name), close, 'Texte d’origine remis dans le brouillon')}>
               Remettre le texte d’origine
             </Button>
           )}

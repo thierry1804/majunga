@@ -715,23 +715,6 @@ export async function getSiteContent(): Promise<unknown> {
   return handleResponse<unknown>(response);
 }
 
-export async function putSiteContent(
-  key: string,
-  values: Record<string, string | null>,
-): Promise<Record<string, string>> {
-  const response = await fetch(`${API_BASE_URL}/content/${key}`, {
-    method: 'PUT',
-    headers: getHeaders(true),
-    body: JSON.stringify({ values }),
-  });
-  return (await handleResponse<{ values: Record<string, string> }>(response)).values;
-}
-
-export async function deleteSiteContent(key: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/content/${key}`, { method: 'DELETE', headers: getHeaders(true) });
-  if (!response.ok) await handleResponse<unknown>(response);
-}
-
 /** Mise en page publiée de l'accueil (public). */
 export async function getPublicLayout(): Promise<unknown> {
   const response = await fetch(`${API_BASE_URL}/public/layout`, { headers: getHeaders(false) });
@@ -744,7 +727,18 @@ export interface LayoutVersion {
   author: string | null;
 }
 
-export async function getLayoutDraft(): Promise<{ layout: unknown; revision: number; versions: LayoutVersion[] }> {
+export interface LayoutDraftResponse {
+  layout: unknown;
+  content: unknown;
+  /** Suit la disposition : on n'écrase pas celle d'un collègue. */
+  revision: number;
+  /** Suit tout changement : on ne publie que ce qu'on a vu. */
+  stamp: number;
+  published: { layout: unknown; content: unknown };
+  versions: LayoutVersion[];
+}
+
+export async function getLayoutDraft(): Promise<LayoutDraftResponse> {
   const response = await fetch(`${API_BASE_URL}/layout`, { headers: getHeaders(true) });
   return handleResponse(response);
 }
@@ -759,16 +753,47 @@ export async function saveLayoutDraft(layout: unknown, revision: number): Promis
   return (await handleResponse<{ revision: number }>(response)).revision;
 }
 
-export async function publishLayout(revision: number): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/layout/publish`, {
-    method: 'POST',
+export async function putDraftContent(
+  key: string,
+  values: Record<string, string | null>,
+): Promise<Record<string, string>> {
+  const response = await fetch(`${API_BASE_URL}/layout/content/${key}`, {
+    method: 'PUT',
     headers: getHeaders(true),
-    body: JSON.stringify({ revision }),
+    body: JSON.stringify({ values }),
+  });
+  return (await handleResponse<{ values: Record<string, string> }>(response)).values;
+}
+
+export async function deleteDraftContent(key: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/layout/content/${key}`, { method: 'DELETE', headers: getHeaders(true) });
+  if (!response.ok) await handleResponse<unknown>(response);
+}
+
+export async function replaceDraftContent(content: unknown): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/layout/content`, {
+    method: 'PUT',
+    headers: getHeaders(true),
+    body: JSON.stringify({ content }),
   });
   await handleResponse<unknown>(response);
 }
 
-export async function getLayoutVersion(id: number): Promise<{ layout: unknown }> {
+export async function publishLayout(revision: number, stamp: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/layout/publish`, {
+    method: 'POST',
+    headers: getHeaders(true),
+    body: JSON.stringify({ revision, stamp }),
+  });
+  await handleResponse<unknown>(response);
+}
+
+export async function discardDraft(): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/layout/discard`, { method: 'POST', headers: getHeaders(true) });
+  await handleResponse<unknown>(response);
+}
+
+export async function getLayoutVersion(id: number): Promise<{ layout: unknown; content: unknown }> {
   const response = await fetch(`${API_BASE_URL}/layout/versions/${id}`, { headers: getHeaders(true) });
   return handleResponse(response);
 }

@@ -25,9 +25,10 @@ const BLOCKS: Record<BlockId, ReactElement> = {
 };
 
 /** La page publique, partagée par le site, « Modifier le site » et l'aperçu du brouillon. */
-export default function Landing({ sections }: { sections?: Section[] }) {
+export default function Landing({ sections, draft }: { sections?: Section[]; draft?: Section[] }) {
   const published = usePublishedSections();
-  const layout = sections ?? published;
+  // `draft` : le brouillon tel que les visiteurs le verront ; `sections` : avec ce qui reste à remplir
+  const layout = sections ?? draft ?? published;
   // L'aperçu du brouillon montre aussi les sections et éléments à remplir
   const editing = !!sections;
 

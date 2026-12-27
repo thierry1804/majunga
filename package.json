@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node tests/admin.test.mjs && node tests/content.test.mjs && node tests/layout.test.mjs"
+    "test": "node tests/admin.test.mjs && node tests/content.test.mjs && node tests/layout.test.mjs && node tests/draft.test.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
