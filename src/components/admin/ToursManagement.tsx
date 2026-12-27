@@ -11,6 +11,10 @@ import {
   getImageUrl
 } from '../../api/madabookingApi'
 import { Plus, Edit, Trash2, Eye, EyeOff, Search, X, Image as ImageIcon, Upload } from 'lucide-react'
+import ConfirmDelete from './ui/ConfirmDelete'
+import { Empty, Loading, PageHeader } from './ui/Page'
+import { useToast } from './ui/Toast'
+import Button from '../ui/Button'
 
 interface Tour {
   id: string
@@ -50,13 +54,16 @@ export default function ToursManagement() {
   })
   const [images, setImages] = useState<ImageItem[]>([])
   const [uploading, setUploading] = useState(false)
+  const [toDelete, setToDelete] = useState<Tour | null>(null)
+  const toast = useToast()
+  const notify = (message: string) => toast({ tone: 'error', message })
 
   useEffect(() => {
     fetchTours()
 
     // Écouter les événements d'expiration de token
     const handleTokenExpired = (event: CustomEvent) => {
-      alert(event.detail?.message || 'Votre session a expiré. Veuillez vous reconnecter.')
+      notify(event.detail?.message || 'Votre session a expiré. Veuillez vous reconnecter.')
       setTimeout(() => {
         window.location.href = '/admin'
       }, 2000)
@@ -198,7 +205,7 @@ export default function ToursManagement() {
             console.error('Erreur lors de l\'upload de l\'image:', error)
             // Si l'endpoint n'existe pas encore, afficher un message d'erreur clair
             if (error?.status === 404 || error?.message?.includes('404')) {
-              alert('L\'endpoint d\'upload d\'images n\'est pas encore disponible. Veuillez utiliser des URLs d\'images externes pour l\'instant.')
+              notify('L\'endpoint d\'upload d\'images n\'est pas encore disponible. Veuillez utiliser des URLs d\'images externes pour l\'instant.')
               throw new Error('Endpoint d\'upload non disponible. Utilisez des URLs d\'images externes.')
             }
             throw error
@@ -258,13 +265,13 @@ export default function ToursManagement() {
 
       // Si le token a expiré, afficher un message spécial
       if (error?.isTokenExpired || error?.status === 401) {
-        alert('Votre session a expiré. Veuillez vous reconnecter.')
+        notify('Votre session a expiré. Veuillez vous reconnecter.')
         // Rediriger vers la page de connexion après un court délai
         setTimeout(() => {
           window.location.href = '/admin'
         }, 2000)
       } else {
-        alert('Erreur lors de la sauvegarde: ' + (error instanceof Error ? error.message : 'Erreur inconnue'))
+        notify('Erreur lors de la sauvegarde: ' + (error instanceof Error ? error.message : 'Erreur inconnue'))
       }
     } finally {
       setUploading(false)
@@ -339,13 +346,12 @@ export default function ToursManagement() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer ce tour ?')) return
-
     try {
       await deleteTour(id)
       await fetchTours()
     } catch (error) {
       console.error('Erreur lors de la suppression:', error)
+      toast({ tone: 'error', message: 'Suppression impossible. Réessayez.' })
     }
   }
 
@@ -355,6 +361,7 @@ export default function ToursManagement() {
       await fetchTours()
     } catch (error) {
       console.error('Erreur lors de la mise à jour:', error)
+      toast({ tone: 'error', message: 'Modification non enregistrée. Réessayez.' })
     }
   }
 
@@ -432,12 +439,12 @@ export default function ToursManagement() {
 
         // Si le token a expiré, afficher un message spécial
         if (error?.isTokenExpired || error?.status === 401) {
-          alert('Votre session a expiré. Veuillez vous reconnecter.')
+          notify('Votre session a expiré. Veuillez vous reconnecter.')
           setTimeout(() => {
             window.location.href = '/admin'
           }, 2000)
         } else {
-          alert('Erreur lors de la suppression de l\'image: ' + (error instanceof Error ? error.message : 'Erreur inconnue'))
+          notify('Erreur lors de la suppression de l\'image: ' + (error instanceof Error ? error.message : 'Erreur inconnue'))
         }
         return
       }
@@ -459,128 +466,90 @@ export default function ToursManagement() {
     }).format(amount)
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-ocean-600"></div>
-      </div>
-    )
-  }
+  if (loading) return <Loading />
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Gestion des Tours</h1>
-          <p className="mt-1 text-sm text-ink-light">
-            Gérez vos offres de tours et excursions
-          </p>
-        </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-ocean-600 hover:bg-ocean-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ocean-500"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Nouveau tour
-        </button>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Circuits"
+        action={
+          <Button className="min-h-11" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setShowModal(true)}>
+            Nouveau circuit
+          </Button>
+        }
+      />
 
-      {/* Search */}
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-ink-light" />
-        </div>
+      <label className="relative block">
+        <span className="sr-only">Rechercher un circuit</span>
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
         <input
-          type="text"
-          placeholder="Rechercher un tour..."
+          type="search"
+          placeholder="Rechercher un circuit…"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="block w-full pl-10 pr-3 py-2 border border-sand-300 rounded-md leading-5 bg-white placeholder-ink-light focus:outline-none focus:placeholder-sand-300 focus:ring-1 focus:ring-ocean-500 focus:border-ocean-500"
+          className="admin-field pl-10"
         />
-      </div>
+      </label>
 
-      {/* Tours Grid */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {filteredTours.map((tour) => (
-          <div key={tour.id} className="bg-white overflow-hidden shadow rounded-lg border border-sand-200">
+          <li key={tour.id} className="flex flex-col overflow-hidden rounded-xl border border-sand-200 bg-white">
             {tour.image_url && (
-              <div className="h-48 bg-sand-200">
-                <img
-                  src={tour.image_url}
-                  alt={tour.title}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    // Si l'image ne charge pas, afficher un placeholder
-                    const target = e.target as HTMLImageElement
-                    target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="400" height="300" fill="%23e5e7eb"/%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" dy=".3em" fill="%23999" font-size="18"%3EImage non disponible%3C/text%3E%3C/svg%3E'
-                  }}
-                />
-              </div>
+              <img
+                src={tour.image_url}
+                alt=""
+                className="h-40 w-full bg-sand-200 object-cover"
+                onError={(e) => ((e.target as HTMLImageElement).style.visibility = 'hidden')}
+              />
             )}
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-medium text-ink truncate pr-2">{tour.title}</h3>
-                <button
-                  onClick={() => toggleActive(tour)}
-                  className={`p-1 rounded-full flex-shrink-0 ${
-                    tour.is_active 
-                      ? 'text-ocean-600 hover:bg-ocean-100' 
-                      : 'text-ink-light hover:bg-sand-100'
-                  }`}
-                >
-                  {tour.is_active ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
-                </button>
-              </div>
-              <p className="text-sm text-ink-muted mb-4 line-clamp-3">
-                {tour.description}
-              </p>
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <p className="text-lg font-semibold text-ocean-600">
-                    {formatCurrency(tour.price)}
-                  </p>
-                  <p className="text-sm text-ink-light">{tour.duration}</p>
-                </div>
-                <div className="flex space-x-2">
-                  <button
-                    onClick={() => handleEdit(tour)}
-                    className="p-2 text-ink-light hover:text-ocean-600 hover:bg-ocean-50 rounded-full transition-colors"
-                  >
-                    <Edit className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(tour.id)}
-                    className="p-2 text-ink-light hover:text-terracotta-600 hover:bg-terracotta-50 rounded-full transition-colors"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {tour.highlights.slice(0, 3).map((highlight, index) => (
-                  <span
-                    key={index}
-                    className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-ocean-100 text-ocean-800"
-                  >
-                    {highlight}
-                  </span>
-                ))}
-                {tour.highlights.length > 3 && (
-                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-sand-100 text-ink">
-                    +{tour.highlights.length - 3}
+            <div className="flex flex-1 flex-col p-4">
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="font-semibold text-ink">{tour.title}</h2>
+                {!tour.is_active && (
+                  <span className="shrink-0 rounded-md bg-sand-200 px-2 py-0.5 text-xs font-semibold text-ink-muted">
+                    Masqué
                   </span>
                 )}
               </div>
+              <p className="mt-1 text-sm text-ink-muted">
+                <span className="font-semibold tabular-nums text-ink">{formatCurrency(tour.price)}</span> · {tour.duration}
+              </p>
+              <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{tour.description}</p>
+              <div className="mt-auto flex items-center gap-2 pt-3">
+                <Button variant="outline" className="min-h-11" leftIcon={<Edit className="h-4 w-4" />} onClick={() => handleEdit(tour)}>
+                  Modifier
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="min-h-11"
+                  leftIcon={tour.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  onClick={() => toggleActive(tour)}
+                >
+                  {tour.is_active ? 'Masquer' : 'Publier'}
+                </Button>
+                <button
+                  type="button"
+                  className="admin-icon-button ml-auto text-terracotta-600"
+                  aria-label={`Supprimer le circuit ${tour.title}`}
+                  onClick={() => setToDelete(tour)}
+                >
+                  <Trash2 className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
 
-      {filteredTours.length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-ink-light">Aucun tour trouvé</p>
-        </div>
+      {filteredTours.length === 0 && <Empty>Aucun circuit trouvé.</Empty>}
+
+      {toDelete && (
+        <ConfirmDelete
+          title="Supprimer le circuit"
+          message={`« ${toDelete.title} » sera supprimé. Pour le retirer du site sans le perdre, choisissez plutôt « Masquer ».`}
+          onConfirm={() => handleDelete(toDelete.id)}
+          onClose={() => setToDelete(null)}
+        />
       )}
 
       {/* Offcanvas */}

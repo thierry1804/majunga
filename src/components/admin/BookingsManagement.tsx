@@ -39,14 +39,14 @@ export default function BookingsManagement() {
           </button>
         }
       >
-        <div className="flex gap-1 overflow-x-auto pb-2" role="group" aria-label="Filtrer par statut">
+        <div className="flex gap-1 pb-2" role="group" aria-label="Filtrer par statut">
           {tabs.map(({ key, label }) => (
             <button
               key={key}
               type="button"
               aria-pressed={tab === key}
               onClick={() => setTab(key)}
-              className={`min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium ${
+              className={`min-h-11 flex-1 rounded-lg px-1 text-xs font-medium sm:flex-none sm:px-3 sm:text-sm ${
                 tab === key ? 'bg-ocean-600 text-sand-50' : 'text-ink-muted'
               }`}
             >
