@@ -163,7 +163,10 @@ async function handleResponse<T>(response: Response): Promise<T> {
     }
     
     const error = new Error(
+      // Erreurs de validation : les messages du serveur, sans le nom technique du champ
+      (errorData as HydraError).violations?.map((violation) => violation.message).join(' ') ||
       (errorData as HydraError)['hydra:description'] || 
+      (errorData as { detail?: string }).detail || 
       (errorData as { message: string }).message || 
       'Une erreur est survenue'
     );
@@ -716,8 +719,8 @@ export async function getUsers(): Promise<ApiUser[]> {
     headers: getHeaders(true),
   });
 
-  const collection = await handleResponse<HydraCollection<ApiUser>>(response);
-  return collection['hydra:member'] || [];
+  const collection = await handleResponse<HydraCollection<ApiUser> & { member?: ApiUser[] }>(response);
+  return collection['hydra:member'] || collection.member || [];
 }
 
 /**

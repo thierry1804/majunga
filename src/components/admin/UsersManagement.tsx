@@ -28,6 +28,7 @@ export default function UsersManagement() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     try {
       await createUser({ email, password, roles: [role] });
       setEmail('');
