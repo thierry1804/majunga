@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { X, CalendarCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tour } from '../../types';
 import Button from '../ui/Button';
@@ -121,10 +121,10 @@ export default function TourDetailsModal({ tour, onClose, onBookNow }: TourDetai
         </div>
 
         <div className="border-t border-sand-200 p-5 flex gap-3 shrink-0 bg-white">
-          <Button variant="ghost" onClick={onClose} className="flex-1">
+          <Button leftIcon={<X className="h-4 w-4 shrink-0" aria-hidden="true" />} variant="ghost" onClick={onClose} className="flex-1">
             {t('tours.closeDetails')}
           </Button>
-          <Button variant="primary" onClick={() => onBookNow(tour)} className="flex-1">
+          <Button leftIcon={<CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />} variant="primary" onClick={() => onBookNow(tour)} className="flex-1">
             {t('tours.bookNow')}
           </Button>
         </div>

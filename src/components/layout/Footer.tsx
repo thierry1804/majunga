@@ -1,4 +1,5 @@
-import { Phone, Mail, MapPin, MessageCircle } from 'lucide-react';
+import { anchorIcon } from './sectionIcons';
+import { Phone, Mail, MapPin, MessageCircle, CalendarCheck, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import Button from '../ui/Button';
@@ -40,7 +41,7 @@ export default function Footer() {
               <p className="text-sand-200/75 text-sm max-w-md">{t('footer.ctaDescription')}</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-              <Button
+              <Button leftIcon={<CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 variant="secondary"
                 onClick={() =>
                   document.querySelector('#booking')?.scrollIntoView({ behavior: 'smooth' })
@@ -84,6 +85,10 @@ export default function Footer() {
                     href={link.href}
                     className="text-sm text-sand-200/75 hover:text-sand-50 transition-colors"
                   >
+                    {(() => {
+                      const Icon = anchorIcon(link.href)
+                      return <Icon className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                    })()}
                     {link.label}
                   </a>
                 </li>
@@ -146,10 +151,12 @@ export default function Footer() {
               !editing && pickPage(content, name, 'fr') ? (
                 // Nouvel onglet : la réservation en cours de saisie reste en place
                 <a key={name} href={FIELDS[name].page} target="_blank" rel="noopener" className="text-xs text-sand-300/55 hover:text-sand-100 transition-colors">
+                  <FileText className="mr-1 inline h-3.5 w-3.5 align-[-0.15em]" aria-hidden="true" />
                   {label}
                 </a>
               ) : (
                 <span key={name} className="text-xs text-sand-300/55">
+                  <FileText className="mr-1 inline h-3.5 w-3.5 align-[-0.15em]" aria-hidden="true" />
                   <Editable k={name}>{label}</Editable>
                 </span>
               ),

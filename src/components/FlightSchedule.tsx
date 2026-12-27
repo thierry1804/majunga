@@ -321,12 +321,13 @@ const FlightSchedule = () => {
           <div className="flex items-center space-x-2">
             <button
               onClick={() => setViewType('all')}
-              className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+              className={`whitespace-nowrap px-3 py-1 rounded text-sm font-medium transition-colors ${
                 viewType === 'all' 
                   ? 'bg-sand-50 text-ocean-700' 
                   : 'bg-sand-50/20 text-sand-50 hover:bg-sand-50/30'
               }`}
             >
+              <Plane className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
               {t('flights.all')}
             </button>
             <button

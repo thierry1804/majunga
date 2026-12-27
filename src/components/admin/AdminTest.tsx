@@ -1,3 +1,4 @@
+import { ArrowLeft, RotateCw } from 'lucide-react';
 import React, { useState, useEffect } from 'react'
 import { getEntrypoint, getTours } from '../../api/madabookingApi'
 
@@ -61,12 +62,14 @@ export default function AdminTest() {
               onClick={testApiConnection}
               className="flex-1 bg-ocean-600 text-white px-4 py-2 rounded-md hover:bg-ocean-700"
             >
+              <RotateCw className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
               Tester à nouveau
             </button>
             <a
               href="/"
               className="flex-1 bg-ink-muted text-white px-4 py-2 rounded-md hover:bg-ink-muted text-center"
             >
+              <ArrowLeft className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
               Retour au site
             </a>
           </div>

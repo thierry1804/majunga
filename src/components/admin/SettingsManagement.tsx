@@ -524,6 +524,7 @@ export default function SettingsManagement() {
                 onClick={() => setShowAddModal(false)}
                 className="px-4 py-2 bg-sand-200 text-ink rounded-md hover:bg-sand-300"
               >
+                <X className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                 Annuler
               </button>
               <button
@@ -531,6 +532,7 @@ export default function SettingsManagement() {
                 disabled={saving || !newSetting.key || !newSetting.value}
                 className="px-4 py-2 bg-ocean-600 text-white rounded-md hover:bg-ocean-700 disabled:opacity-50"
               >
+                <Plus className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                 {saving ? 'Création...' : 'Créer'}
               </button>
             </div>

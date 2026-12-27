@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Calendar, Users, Check, X } from 'lucide-react';
+import { Calendar, Users, Check, X, ArrowLeft, Bus, CalendarPlus, CreditCard, Map, MapPin, RotateCw, Route } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tour, ShuttleSchedule, BookingFormData, Location } from '../../types';
 import { getToursFromSupabase, getShuttleSchedulesFromSupabase, createBooking } from '../../api/supabaseService';
@@ -420,6 +420,7 @@ export default function BookingForm() {
                       }`}
                       onClick={() => handleServiceTypeChange(type)}
                     >
+                      {type === 'tour' ? <Map className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" /> : type === 'shuttle' ? <Bus className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" /> : <Route className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />}
                       {t(type === 'tour' ? 'booking.form.tourTab' : type === 'shuttle' ? 'booking.form.shuttleTab' : 'booking.form.customShuttleTab', { defaultValue: type === 'custom-shuttle' ? 'Navette sur mesure' : undefined })}
                     </button>
                   ))}
@@ -442,6 +443,7 @@ export default function BookingForm() {
                           mapMode === m ? 'bg-ocean-600 text-sand-50' : 'bg-sand-50 border border-sand-300 text-ink-muted hover:text-ink'
                         }`}
                       >
+                        <MapPin className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                         {m === 'from'
                           ? t('booking.form.pickFrom', { defaultValue: 'Choisir le départ' })
                           : t('booking.form.pickTo', { defaultValue: 'Choisir l\'arrivée' })}
@@ -642,7 +644,7 @@ export default function BookingForm() {
                 </div>
               )}
 
-              <Button type="submit" variant="primary" fullWidth isLoading={loading}>
+              <Button leftIcon={<CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />} type="submit" variant="primary" fullWidth isLoading={loading}>
                 {t('booking.form.submit')}
               </Button>
             </form>
@@ -697,7 +699,7 @@ export default function BookingForm() {
                 </div>
               )}
 
-              <Button variant="outline" fullWidth onClick={() => setPaymentStep(false)}>
+              <Button leftIcon={<ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />} variant="outline" fullWidth onClick={() => setPaymentStep(false)}>
                 {t('booking.form.backToForm')}
               </Button>
             </div>
@@ -732,7 +734,7 @@ export default function BookingForm() {
             </>
           )}
 
-          <Button variant={success ? 'primary' : 'outline'} onClick={resetForm}>
+          <Button leftIcon={success ? <CalendarPlus className="h-4 w-4 shrink-0" aria-hidden="true" /> : <RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />} variant={success ? 'primary' : 'outline'} onClick={resetForm}>
             {t(success ? 'booking.form.bookAnother' : 'booking.form.retry')}
           </Button>
         </div>

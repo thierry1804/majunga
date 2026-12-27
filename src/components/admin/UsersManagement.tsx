@@ -3,7 +3,7 @@ import { createUser, deleteUser, getUsers, ApiUser } from '../../api/madabooking
 import Button from '../ui/Button';
 import ConfirmDelete from './ui/ConfirmDelete';
 import { Empty, Loading, PageHeader } from './ui/Page';
-import { Edit, Trash2 } from 'lucide-react';
+import { Edit, Trash2, UserPlus } from 'lucide-react';
 import UserSheet from './UserSheet';
 import { RoleOptions, roleName } from './roles';
 
@@ -85,7 +85,7 @@ export default function UsersManagement() {
             <RoleOptions />
           </select>
         </label>
-        <Button type="submit" variant="primary" className="min-h-11" isLoading={creating}>
+        <Button leftIcon={<UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />} type="submit" variant="primary" className="min-h-11" isLoading={creating}>
           Créer
         </Button>
       </form>

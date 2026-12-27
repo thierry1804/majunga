@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, ArrowRight } from 'lucide-react';
 import {
   addDays,
   departures,
@@ -105,6 +105,7 @@ export default function Dashboard() {
                 </ul>
                 {pending.length > 5 && (
                   <Link to="/admin/bookings" className="mt-3 flex min-h-11 items-center justify-center font-medium text-ocean-700">
+                    <ArrowRight className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                     Voir les {pending.length} demandes
                   </Link>
                 )}

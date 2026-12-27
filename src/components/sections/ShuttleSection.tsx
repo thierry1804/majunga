@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Clock, MapPin, Ticket, Plane } from 'lucide-react';
+import { Clock, MapPin, Ticket, Plane, Bus, PlaneLanding, PlaneTakeoff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getShuttleSchedulesFromSupabase } from '../../api/supabaseService';
 import { getShuttleAvailability } from '../../api/madabookingApi';
@@ -142,10 +142,10 @@ export default function ShuttleSection() {
             <div className="inline-flex w-full rounded-lg border border-sand-300 bg-sand-50 p-1">
               {(
                 [
-                  ['airport-to-city', t('shuttle.direction.airportToCity')],
-                  ['city-to-airport', t('shuttle.direction.cityToAirport')],
+                  ['airport-to-city', t('shuttle.direction.airportToCity'), PlaneLanding],
+                  ['city-to-airport', t('shuttle.direction.cityToAirport'), PlaneTakeoff],
                 ] as const
-              ).map(([value, label]) => (
+              ).map(([value, label, Icon]) => (
                 <button
                   key={value}
                   className={`flex-1 py-2.5 px-3 text-sm font-medium rounded-md transition-all duration-200 ${
@@ -155,6 +155,7 @@ export default function ShuttleSection() {
                   }`}
                   onClick={() => setDirection(value)}
                 >
+                  <Icon className="mr-1.5 inline h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                   {label}
                 </button>
               ))}
@@ -240,7 +241,7 @@ export default function ShuttleSection() {
                           </span>
                           <span className="ml-2 text-xs text-ink-light">{renderSeats(schedule)}</span>
                         </div>
-                        <Button
+                        <Button leftIcon={<Bus className="h-4 w-4 shrink-0" aria-hidden="true" />}
                           size="sm"
                           variant="outline"
                           disabled={seatState(schedule).unavailable}
@@ -293,7 +294,7 @@ export default function ShuttleSection() {
                             {renderSeats(schedule)}
                           </td>
                           <td className="px-4 py-4">
-                            <Button
+                            <Button leftIcon={<Bus className="h-4 w-4 shrink-0" aria-hidden="true" />}
                               size="sm"
                               variant="outline"
                               disabled={seatState(schedule).unavailable}

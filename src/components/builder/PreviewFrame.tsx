@@ -1,17 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
+import { SiteContent } from '../../content/content'
 import { Section, SectionId, toData } from '../../layout/layout'
 import type { FromPreview, ToPreview } from './Preview'
 
 /** La page réelle dans un cadre : à sa vraie largeur, puis réduite pour tenir à l'écran. */
 interface Props {
   sections: Section[]
+  content: SiteContent
+  locale: string
   phone: boolean
   show: { id: SectionId; at: number } | null
   selected: string | null
   onPick: (section: string, element?: string) => void
+  /** Un texte ou une photo de la page ont été touchés. */
+  onEdit: (keys: string[]) => void
 }
 
-export default function PreviewFrame({ sections, phone, show, selected, onPick }: Props) {
+export default function PreviewFrame({ sections, content, locale, phone, show, selected, onPick, onEdit }: Props) {
+  // Le dernier gestionnaire, sans réabonner l'écoute à chaque rendu
+  const edit = useRef(onEdit)
+  edit.current = onEdit
   const box = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -28,6 +36,7 @@ export default function PreviewFrame({ sections, phone, show, selected, onPick }
       if (event.source !== frame.current?.contentWindow) return
       if (event.data?.type === 'ready') setReady((n) => n + 1)
       else if (event.data?.type === 'pick') onPick(event.data.section, event.data.element)
+      else if (event.data?.type === 'edit') edit.current(event.data.keys)
     }
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)
@@ -36,8 +45,8 @@ export default function PreviewFrame({ sections, phone, show, selected, onPick }
   const send = (message: ToPreview) => frame.current?.contentWindow?.postMessage(message, window.location.origin)
 
   useEffect(() => {
-    if (ready) send({ type: 'layout', layout: toData(sections) })
-  }, [sections, ready])
+    if (ready) send({ type: 'layout', layout: toData(sections), content, locale })
+  }, [sections, content, locale, ready])
 
   useEffect(() => {
     if (show) send({ type: 'show', id: show.id })

@@ -1,4 +1,4 @@
-import { Mail, MessageCircle, Phone } from 'lucide-react'
+import { Mail, MessageCircle, Phone, Check, XCircle } from 'lucide-react';
 import Sheet from './ui/Sheet'
 import Button from '../ui/Button'
 import { useAuth } from '../../contexts/AuthContext'
@@ -79,7 +79,7 @@ export default function BookingSheet({ booking, onStatus, onClose }: BookingShee
 
           {canManage && booking.status === 'pending' && (
             <div className="flex flex-col gap-2">
-              <Button
+              <Button leftIcon={<Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 size="lg"
                 fullWidth
                 onClick={() => {
@@ -89,7 +89,7 @@ export default function BookingSheet({ booking, onStatus, onClose }: BookingShee
               >
                 Confirmer
               </Button>
-              <Button
+              <Button leftIcon={<XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 variant="ghost"
                 size="lg"
                 fullWidth
