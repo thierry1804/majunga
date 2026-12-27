@@ -165,6 +165,23 @@ export function safeLink(input: string): string {
   return value.includes('.') ? `https://${value}` : ''
 }
 
+/** Ce qu'on garde d'une langue non enregistrée : le texte, et la version en ligne dont elle partait. */
+export type Draft = Partial<Record<Locale, { text: string; base: string }>>
+
+export function resumeDraft(draft: unknown, online: Values) {
+  const values: Values = { ...online }
+  const conflicts: Locale[] = []
+  let touched = false
+  for (const locale of LOCALES) {
+    const entry = (draft as Draft | null)?.[locale]
+    if (typeof entry?.text !== 'string' || entry.text === (online[locale] ?? '')) continue
+    values[locale] = entry.text
+    touched = true
+    if (entry.base !== (online[locale] ?? '')) conflicts.push(locale)
+  }
+  return { values, conflicts, touched }
+}
+
 export const telHref = (phone: string) => `tel:${phone.replace(/\(0\)|[^\d+]/g, '')}`
 export const whatsappHref = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`
 

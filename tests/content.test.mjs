@@ -46,6 +46,11 @@ eq('langue manquante : le français', c.pickPage(pages, 'page.terms', 'it'), '<p
 eq('page vide : rien, le lien reste inactif', c.pickPage(pages, 'page.privacy', 'fr'), '')
 eq('seule une autre langue remplie', c.pickPage({ it: { 'page.privacy': '<p>it</p>' } }, 'page.privacy', 'fr'), '<p>it</p>')
 eq('adresse de lien acceptée', [c.safeLink('madabooking.mg'), c.safeLink('https://a.mg/x'), c.safeLink('info@madabooking.mg'), c.safeLink('javascript:alert(1)'), c.safeLink('  ')], ['https://madabooking.mg', 'https://a.mg/x', 'mailto:info@madabooking.mg', '', ''])
+const online = { fr: '<p>B</p>', en: '', it: '<p>i</p>' }
+const resumed = c.resumeDraft({ fr: { text: '<p>A</p>', base: '<p>ancien</p>' }, en: { text: '<p>e</p>', base: '' }, it: { text: '<p>i</p>', base: '<p>x</p>' } }, online)
+eq('brouillon repris par-dessus le texte en ligne', resumed.values, { fr: '<p>A</p>', en: '<p>e</p>', it: '<p>i</p>' })
+eq('texte changé par un collègue depuis : signalé', resumed.conflicts, ['fr'])
+eq('brouillon illisible ou ancien : ignoré', c.resumeDraft({ fr: '<p>A</p>' }, online), { values: online, conflicts: [], touched: false })
 eq('chaque champ a un libellé', Object.values(c.FIELDS).filter((f) => !f.label).length, 0)
 const fr = (await import('../src/i18n/locales/fr/translation.json', { with: { type: 'json' } })).default
 eq('chaque texte traduit existe dans les fichiers', Object.entries(c.FIELDS).filter(([k, f]) => !f.shared && !f.page && typeof c.lookup(fr, k) !== 'string').map(([k]) => k), [])

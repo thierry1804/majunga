@@ -1,18 +1,32 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Bold, Italic, Link2, List, ListOrdered } from 'lucide-react'
 import { safeLink } from '../../content/content'
 
 /** Titres, gras, italique, listes et liens : ce que le serveur conserve. */
-export default function RichEditor({ html, label, onChange }: { html: string; label: string; onChange: (html: string) => void }) {
+export default function RichEditor({
+  html,
+  label,
+  readOnly,
+  onChange,
+}: {
+  html: string
+  label: string
+  readOnly: boolean
+  onChange: (html: string) => void
+}) {
+  // Le serveur et l'éditeur n'écrivent pas le même HTML : on compare avec ce que l'éditeur a chargé
+  const [given] = useState(html)
+  const loaded = useRef('')
   const [link, setLink] = useState<string | null>(null)
   const [refused, setRefused] = useState(false)
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3] },
-        link: { openOnClick: false },
+        link: { openOnClick: false, isAllowedUri: (url) => safeLink(url) === url },
+        trailingNode: false, // sinon un simple toucher modifie le texte
         blockquote: false,
         code: false,
         codeBlock: false,
@@ -25,9 +39,20 @@ export default function RichEditor({ html, label, onChange }: { html: string; la
     editorProps: {
       attributes: { class: 'legal-prose rich-editor', role: 'textbox', 'aria-multiline': 'true', 'aria-label': label },
     },
-    onUpdate: ({ editor }) => onChange(editor.isEmpty ? '' : editor.getHTML()),
+    onCreate: ({ editor }) => {
+      loaded.current = editor.getHTML()
+    },
+    onUpdate: ({ editor }) => {
+      const next = editor.getHTML()
+      onChange(next === loaded.current ? given : editor.isEmpty ? '' : next)
+    },
     shouldRerenderOnTransaction: true, // l'état des boutons suit le curseur
   })
+  // Rien ne doit être tapé pendant l'envoi : ce serait perdu
+  useEffect(() => {
+    editor?.setEditable(!readOnly, false)
+  }, [editor, readOnly])
+
   if (!editor) return null
 
   const chain = () => editor.chain().focus()

@@ -7,10 +7,27 @@ import { refreshSiteContent } from '../../content/contentStore'
 import Landing from '../Landing'
 import FieldSheet from './FieldSheet'
 import PhotoSheet from './PhotoSheet'
+import Sheet from '../admin/ui/Sheet'
+import Button from '../ui/Button'
 import { FIELDS, LOCALES } from '../../content/content'
 
 // L'éditeur de texte mis en forme ne se charge que quand on ouvre une page
-const PageSheet = lazy(() => import('./PageSheet'))
+const PageSheet = lazy(() =>
+  // Réseau coupé ou site mis à jour entre-temps : on le dit au lieu d'un écran blanc
+  import('./PageSheet').catch(() => ({ default: ReloadNotice })),
+)
+
+function ReloadNotice({ onClose }: { name: string; onClose: () => void }) {
+  return (
+    <Sheet title="Éditeur indisponible" onClose={onClose}>
+      {() => (
+        <Button type="button" size="lg" fullWidth onClick={() => window.location.reload()}>
+          Recharger la page
+        </Button>
+      )}
+    </Sheet>
+  )
+}
 
 /** Les liens et boutons du site n'agissent pas pendant qu'on le modifie. */
 function freeze(e: MouseEvent) {

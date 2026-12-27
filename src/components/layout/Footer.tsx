@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import Button from '../ui/Button';
 import { useContext } from 'react';
-import { Link } from 'react-router-dom';
 import Editable, { EditContext } from '../../content/Editable';
 import { useShared, useSiteContent } from '../../content/contentStore';
 import { FIELDS, pickPage, telHref, whatsappHref } from '../../content/content';
@@ -143,9 +142,10 @@ export default function Footer() {
             ].map(({ name, label }) =>
               // Le lien ne s'active qu'une fois la page rédigée
               !editing && pickPage(content, name, 'fr') ? (
-                <Link key={name} to={FIELDS[name].page!} className="text-xs text-sand-300/55 hover:text-sand-100 transition-colors">
+                // Nouvel onglet : la réservation en cours de saisie reste en place
+                <a key={name} href={FIELDS[name].page} target="_blank" rel="noopener" className="text-xs text-sand-300/55 hover:text-sand-100 transition-colors">
                   {label}
-                </Link>
+                </a>
               ) : (
                 <span key={name} className="text-xs text-sand-300/55">
                   <Editable k={name}>{label}</Editable>
