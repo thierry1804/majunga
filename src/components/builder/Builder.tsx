@@ -2,9 +2,25 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Monitor, Redo2, Smartphone, Undo2 } from 'lucide-react'
 import { LayoutVersion, getLayoutDraft, getLayoutVersion, getPublicLayout, publishLayout, saveLayoutDraft } from '../../api/madabookingApi'
-import { DEFAULT_SECTIONS, History, Section, SectionId, commit, createSaver, history, parseLayout, redo, toData, undo } from '../../layout/layout'
+import {
+  DEFAULT_SECTIONS,
+  History,
+  LIMITS,
+  Section,
+  SectionId,
+  addSection,
+  commit,
+  createSaver,
+  history,
+  isFree,
+  parseLayout,
+  redo,
+  toData,
+  undo,
+} from '../../layout/layout'
 import { ToastProvider, useToast } from '../admin/ui/Toast'
 import Button from '../ui/Button'
+import Inspector, { Selection } from './Inspector'
 import PreviewFrame from './PreviewFrame'
 import SectionList from './SectionList'
 
@@ -154,12 +170,41 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
   }, [status])
 
   // Rien ne bouge pendant une publication : ce qui part est ce qu'on voit
-  const change = (next: Section[]) => {
-    if (!publishing && !same(next, sections)) setState((h) => commit(h, next))
+  const locked = useRef(false)
+  const change = useCallback((update: (sections: Section[]) => Section[], tag?: string) => {
+    if (locked.current) return
+    // Sur l'état du moment : une photo peut arriver après d'autres gestes
+    setState((h) => {
+      const next = update(h.present)
+      return same(next, h.present) ? h : commit(h, next, tag)
+    })
+  }, [])
+
+  const [selection, setSelection] = useState<Selection | null>(null)
+  const selected = sections.filter(isFree).find((s) => s.id === selection?.section)
+  const element = selected?.columns.flat().find((e) => e.id === selection?.element)
+  const pick = useCallback((section: string, element?: string) => setSelection({ section, element }), [])
+  /** Recharge l'éditeur de texte quand le contenu change sans frappe. */
+  const [epoch, setEpoch] = useState(0)
+  /** Photos en cours d'envoi : publier maintenant les laisserait de côté. */
+  const [uploads, setUploads] = useState(0)
+  const upload = useCallback((step: 1 | -1) => setUploads((n) => n + step), [])
+  const step = (move: typeof undo<Section[]>) => {
+    setState(move)
+    setEpoch((n) => n + 1)
+  }
+
+  const add = (columns: number) => {
+    const next = addSection(sections, columns)
+    const added = next.find((s) => !sections.includes(s))!
+    change(() => next)
+    setSelection({ section: added.id })
+    setShow({ id: added.id, at: Date.now() })
   }
 
   const publish = async () => {
     setPublishing(true)
+    locked.current = true
     try {
       await save(sections)
       await publishLayout(saver.revision())
@@ -173,13 +218,16 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
       toast({ tone: 'error', message: error instanceof Error ? error.message : 'Non publié. Réessayez.' })
     } finally {
       setPublishing(false)
+      locked.current = false
     }
   }
 
   const restore = async (choice: string) => {
     if (!choice) return
     try {
-      change(choice === 'origin' ? DEFAULT_SECTIONS : parseLayout((await getLayoutVersion(Number(choice))).layout))
+      const restored = choice === 'origin' ? DEFAULT_SECTIONS : parseLayout((await getLayoutVersion(Number(choice))).layout)
+      change(() => restored)
+      setEpoch((n) => n + 1)
       toast({ message: 'Reprise dans le brouillon. Publiez pour la mettre en ligne.' })
     } catch {
       toast({ tone: 'error', message: 'Version introuvable.' })
@@ -206,10 +254,10 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
             {status === 'saving' ? 'Enregistrement…' : status === 'failed' ? 'Brouillon non enregistré' : draftDiffers ? 'Brouillon enregistré, pas encore publié' : 'En ligne'}
           </span>
         </p>
-        <button type="button" className="admin-icon-button disabled:opacity-30" disabled={publishing || !state.past.length} onClick={() => setState(undo)} aria-label="Annuler" title="Annuler">
+        <button type="button" className="admin-icon-button disabled:opacity-30" disabled={publishing || !state.past.length} onClick={() => step(undo)} aria-label="Annuler" title="Annuler">
           <Undo2 className="h-5 w-5" aria-hidden="true" />
         </button>
-        <button type="button" className="admin-icon-button disabled:opacity-30" disabled={publishing || !state.future.length} onClick={() => setState(redo)} aria-label="Rétablir" title="Rétablir">
+        <button type="button" className="admin-icon-button disabled:opacity-30" disabled={publishing || !state.future.length} onClick={() => step(redo)} aria-label="Rétablir" title="Rétablir">
           <Redo2 className="h-5 w-5" aria-hidden="true" />
         </button>
         <div className="flex" role="group" aria-label="Aperçu">
@@ -239,7 +287,7 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
           ))}
           <option value="origin">Page d’origine</option>
         </select>
-        <Button type="button" isLoading={publishing} disabled={!draftDiffers} onClick={publish}>
+        <Button type="button" isLoading={publishing} disabled={!draftDiffers || uploads > 0} onClick={publish}>
           Publier
         </Button>
       </header>
@@ -264,13 +312,41 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
       )}
 
       <div className="flex min-h-0 flex-1">
-        <aside className="w-80 shrink-0 overflow-y-auto border-r border-sand-300 bg-sand-50 p-3">
+        {/* Sur un petit écran, les réglages prennent la place de la liste */}
+        <aside className={`w-80 shrink-0 overflow-y-auto border-r border-sand-300 bg-sand-50 p-3 ${selected ? 'hidden xl:block' : ''}`}>
           <h2 className="mb-2 text-sm font-semibold text-ink-muted">Sections, de haut en bas</h2>
-          <fieldset disabled={publishing}>
-            <SectionList sections={sections} onChange={change} onShow={(id) => setShow({ id, at: Date.now() })} />
+          <fieldset disabled={publishing} className="min-w-0">
+            <SectionList
+              sections={sections}
+              selected={selected?.id}
+              onChange={(next) => change(() => next)}
+              onShow={(id) => {
+                setShow({ id, at: Date.now() })
+                setSelection(sections.some((s) => s.id === id && isFree(s)) ? { section: id } : null)
+              }}
+            />
+            <div className="mt-4" role="group" aria-label="Ajouter une section">
+              <p className="mb-1 text-sm font-semibold text-ink-muted">Ajouter une section</p>
+              <div className="grid grid-cols-4 gap-1">
+                {[1, 2, 3, 4].map((columns) => (
+                  <button
+                    key={columns}
+                    type="button"
+                    disabled={sections.filter(isFree).length >= LIMITS.sections}
+                    onClick={() => add(columns)}
+                    aria-label={`Ajouter une section de ${columns} colonne${columns > 1 ? 's' : ''}`}
+                    className="flex min-h-11 items-center justify-center gap-0.5 rounded-lg border border-sand-300 bg-white p-2 hover:border-ocean-600 disabled:opacity-40"
+                  >
+                    {Array.from({ length: columns }, (_, i) => (
+                      <span key={i} aria-hidden="true" className="h-5 flex-1 rounded-sm bg-ocean-200" />
+                    ))}
+                  </button>
+                ))}
+              </div>
+            </div>
           </fieldset>
           <p className="mt-3 text-sm text-ink-muted">
-            Glissez une section pour la déplacer. Ses textes et photos se changent dans{' '}
+            Glissez une section pour la déplacer. Les textes et photos des sections du site se changent dans{' '}
             <Link to="/admin/contenu" className="text-ocean-700 underline">
               Modifier le site
             </Link>
@@ -278,8 +354,20 @@ function Workbench({ initial, onReload }: { initial: Loaded; onReload: () => voi
           </p>
         </aside>
         <main className="flex min-w-0 flex-1 flex-col p-4">
-          <PreviewFrame sections={sections} phone={phone} show={show} />
+          <PreviewFrame sections={sections} phone={phone} show={show} selected={selection?.element ?? selected?.id ?? null} onPick={pick} />
         </main>
+        {selected && (
+          <Inspector
+            sections={sections}
+            section={selected}
+            element={element}
+            epoch={epoch}
+            readOnly={publishing}
+            onChange={change}
+            onSelect={setSelection}
+            onUpload={upload}
+          />
+        )}
       </div>
     </div>
   )

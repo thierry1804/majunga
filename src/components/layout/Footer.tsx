@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Container from '../ui/Container';
 import Button from '../ui/Button';
 import { useContext } from 'react';
-import { SECTIONS, heroFirst } from '../../layout/layout';
+import { anchorOf, heroFirst } from '../../layout/layout';
 import { useSections } from '../../layout/layoutStore';
 import Editable, { EditContext } from '../../content/Editable';
 import { useShared, useSiteContent } from '../../content/contentStore';
@@ -26,7 +26,7 @@ export default function Footer() {
     { href: '#tours', label: t('tours.title') },
     { href: '#shuttle', label: t('shuttle.title') },
     { href: '#booking', label: t('booking.title') },
-  ].filter(({ href }) => sections.every((s) => !s.hidden || `#${SECTIONS[s.id].anchor}` !== href));
+  ].filter(({ href }) => sections.every((s) => !s.hidden || `#${anchorOf(s.id)}` !== href));
 
   return (
     <footer className="bg-ocean-900 text-sand-100">

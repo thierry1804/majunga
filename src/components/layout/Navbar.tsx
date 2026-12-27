@@ -5,7 +5,7 @@ import LanguageSwitcher from '../LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import Button from '../ui/Button';
-import { SECTIONS, heroFirst } from '../../layout/layout';
+import { anchorOf, heroFirst } from '../../layout/layout';
 import { useSections } from '../../layout/layoutStore';
 
 export default function Navbar() {
@@ -32,7 +32,7 @@ export default function Navbar() {
     booking: t('booking.title'),
   };
   // Le menu suit l'ordre de la page, sans les sections masquées
-  const shown = sections.filter((s) => !s.hidden).map((s) => SECTIONS[s.id].anchor);
+  const shown = sections.filter((s) => !s.hidden).map((s) => anchorOf(s.id));
   const home = heroFirst(sections) ? '#home' : '#main-content';
   const navLinks = [
     { href: home, id: 'home', label: t('navigation.home') },
